@@ -19,6 +19,9 @@
     var d = new Date(), today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     if (!onboarded || localStorage.getItem('hp-splash-date') !== today) document.documentElement.classList.add('hp-splash');
     if (!onboarded) document.documentElement.classList.add('hp-onboarding');
+    /* Passcode lock (see #hp-lock): until the right code has been entered on this device. */
+    window.HP_LOCK = 'b39bf91a';
+    if (localStorage.getItem('hp-unlock') !== window.HP_LOCK) document.documentElement.classList.add('hp-locked');
     /* Desktop rail (see initRail): expanded before first paint on wide screens — a remembered
        'hp-rail', else landscape windows from 1200 px. Phones never match the query. */
     if (window.matchMedia && window.matchMedia('(min-width: 744px) and (min-height: 500px)').matches && window.innerWidth >= 1024) {
@@ -78,6 +81,8 @@
   --hp-chrome-muted: #D0A99C;
   --hp-chrome-accent: #EEBA30;
   --hp-chrome-indicator: #881E09;
+  --hp-stage: #460001;
+  --hp-stage-dim: #A8857B;
   --house-gryffindor-plate: #740001;
   --house-gryffindor-metal: #EEBA30;
   --house-hufflepuff-plate: #0B0B0B;
@@ -112,6 +117,8 @@
   --hp-chrome-muted: #B5BEA9;
   --hp-chrome-accent: #C8CDD0;
   --hp-chrome-indicator: #365C45;
+  --hp-stage: #102B19;
+  --hp-stage-dim: #909886;
 }
 [data-theme="hufflepuff"] {
   --md-sys-color-primary: #6E4E00;
@@ -134,6 +141,8 @@
   --hp-chrome-muted: #B1AC9F;
   --hp-chrome-accent: #EEBA30;
   --hp-chrome-indicator: #2F2711;
+  --hp-stage: #070707;
+  --hp-stage-dim: #8C887E;
 }
 [data-theme="ravenclaw"] {
   --md-sys-color-primary: #222F5B;
@@ -156,6 +165,8 @@
   --hp-chrome-muted: #B8B7B7;
   --hp-chrome-accent: #DCAA60;
   --hp-chrome-indicator: #40435C;
+  --hp-stage: #141C37;
+  --hp-stage-dim: #919193;
 }
 
 /* base.css — reset, body, Material Symbols base, layout, card, type roles,
@@ -816,6 +827,48 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
   transition: opacity 0.7s ease;
 }
 html.hp-splash #splash { display: flex; }
+/* ── Passcode lock (SW v28) ────────────────────────────────────────────────────────────────────────────
+   A phone-style keypad (digits with their letters, as on a phone) over the whole app, on the splash's own
+   house gradient so the splash fades straight onto it. z-index 4000: above every sheet and overlay
+   (≤ 1060), below the splash (5000). Shown only while html.hp-locked; the script removes it on unlock. */
+.lock { display: none; }
+html.hp-locked, html.hp-locked body { overflow: hidden; }
+html.hp-locked .lock {
+  position: fixed; inset: 0; z-index: 4000;
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  background: radial-gradient(120% 90% at 50% 38%, var(--hp-house) 0%, var(--hp-ink) 72%);
+  color: var(--hp-on-chrome);
+  overflow-y: auto; overscroll-behavior: contain;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.lock.is-open { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.lock-inner { --lk: min(78px, 20vw, 11vh); display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 340px; }
+.lock-mark { width: 54px; height: 54px; color: var(--hp-metal); margin-bottom: min(18px, 2.4vh); }
+.lock-title { margin: 0; font-family: var(--font-serif); font-size: 22px; font-weight: 600; letter-spacing: 0.01em; }
+.lock-dots { display: flex; gap: 22px; margin: min(22px, 2.8vh) 0 6px; }
+.lock-dots span { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--hp-on-chrome); transition: background 0.12s; }
+.lock-dots span.on { background: var(--hp-on-chrome); }
+.lock-dots.is-wrong { animation: hpLockShake 0.42s ease; }
+@keyframes hpLockShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-12px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-7px); } 80% { transform: translateX(4px); } }
+.lock-status { min-height: 20px; margin: 4px 0 min(18px, 2.4vh); font-family: var(--font-sans); font-size: 14px; color: var(--hp-on-chrome); text-align: center; }
+.lock-pad { display: grid; grid-template-columns: repeat(3, var(--lk)); gap: min(16px, 2vh) 26px; justify-content: center; }
+.lock-key, .lock-del {
+  width: var(--lk); height: var(--lk); border-radius: 50%; border: 0; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font: inherit; color: var(--hp-on-chrome); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.lock-key { background: rgba(255,255,255,0.14); transition: background 0.25s ease; }
+.lock-key:active { background: rgba(255,255,255,0.38); transition: none; }
+@media (hover: hover) { .lock-key:hover { background: rgba(255,255,255,0.2); } }
+.lk-n { font-family: var(--font-sans); font-size: calc(var(--lk) * 0.42); line-height: 1; font-weight: 400; }
+.lk-l { margin-top: 3px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.18em; line-height: 1; padding-left: 0.18em; color: var(--hp-on-chrome); opacity: 0.82; }
+.lock-del { background: none; visibility: hidden; }
+.lock-del.is-shown { visibility: visible; }
+.lock-del .material-symbols-rounded { font-size: 28px; }
+.lock-key:focus-visible, .lock-del:focus-visible { outline: 2px solid var(--hp-metal); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { html.hp-locked .lock, .lock-key, .lock-dots span { transition: none; } .lock-dots.is-wrong { animation: none; } }
 .splash.hide { opacity: 0; pointer-events: none; }
 .splash-stage { position: relative; width: 184px; height: 184px; display: flex; align-items: center; justify-content: center; }
 .splash-mark {
@@ -1482,7 +1535,7 @@ html.house-page-open body { overflow: hidden; }
 .time-display { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--md-sys-color-on-surface-variant); }
 
 /* Speed pill: top-right of the player; the menu drops downward (the card sits at the top) */
-.speed-menu { position: absolute; top: 10px; right: 12px; }
+.speed-menu { position: relative; }
 .speed-toggle {
   display: inline-flex; align-items: center; gap: 1px; min-height: 30px;
   font-family: var(--font-mono); font-size: 12px; font-weight: 600;
@@ -1550,6 +1603,149 @@ html.house-page-open body { overflow: hidden; }
 .ltb-title { font-family: var(--font-serif); font-size: 16px; font-weight: 600; line-height: 1.25; display: block; margin-top: 1px; }
 .ltb-sub { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--md-sys-color-on-surface-variant); display: block; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .listen-foot { font-family: var(--font-sans); font-size: 13px; line-height: 1.45; color: var(--md-sys-color-on-surface-variant); margin: 12px 2px 0; }
+
+/* ── Listen › Words (SW v24): the read-along transcript ──────────────────────────────────
+   The quote-bubble button (#hp-words / #hp-words-on — drawn for this app after the familiar lyrics /
+   transcript glyph: outline when off, filled when on) shows on the player only for chapters listed in
+   LISTEN_WORDS. Opening it sets html.hp-words-open and the player becomes the reading stage: a compact
+   bar (about half the card's height — skip · −30 · play · +30 · skip, the seek bar between its times,
+   the button and the speed pill) over the chapter's words on the house chrome, darkened. Words the
+   reader has said light up in the paragraph being read; everything else stays in the chrome's muted
+   ink, like a lyric view. Phone: the stage is fixed between the top bar and the bottom nav. Desktop
+   layer: it fills the content column (see the desktop block). Colours: --hp-stage (the chrome under
+   40 % black) and --hp-stage-dim (cream 55 % over it) are derived and gated in tools/theme.py with
+   on-chrome / chrome-muted / chrome-accent on the stage; the bottom shade only darkens it further. */
+.lnp-tools { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 4px; }
+.lnp-words-btn {
+  display: none; position: relative;
+  width: 40px; height: 40px; margin: -5px -2px; padding: 0;
+  border-radius: 50%; border: 0; background: none;
+  align-items: center; justify-content: center;
+  color: var(--md-sys-color-primary); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s;
+}
+.listen-player.has-words .lnp-words-btn, html.hp-words-open .lnp-words-btn { display: inline-flex; }
+.listen-player.has-words .lnp-eyebrow, .listen-player.has-words .lnp-title { padding-right: 112px; }
+.lnp-words-btn:active { background: var(--md-sys-color-surface-container); }
+.lnp-words-btn:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+.lnp-words-icon { width: 26px; height: 26px; display: block; }
+.lnp-words-btn .wi-on, .lnp-words-btn[aria-pressed="true"] .wi-off { display: none; }
+.lnp-words-btn[aria-pressed="true"] .wi-on { display: block; }
+.lnp-words { display: none; }
+
+/* the stage (phone and desktop alike; position lives in the two media blocks) */
+html.hp-words-open,
+html.hp-words-open body { overflow: hidden; }
+html.hp-words-open #section-listen .listen-head,
+html.hp-words-open #listenBooks,
+html.hp-words-open #section-listen .listen-card { display: none; }
+html.hp-words-open .listen-player {
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.18) 100%), var(--hp-stage);
+  color: var(--hp-on-chrome);
+  animation: hpWordsIn 0.24s ease both;
+}
+@keyframes hpWordsIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* the compact bar */
+html.hp-words-open .lnp-main { flex: none; padding: 8px 12px 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+html.hp-words-open .lnp-eyebrow, html.hp-words-open .lnp-title { display: none; }
+html.hp-words-open .lnp-note { color: var(--hp-on-chrome); margin: 4px 0 2px; }
+html.hp-words-open .audio-controls { gap: 2px; }
+html.hp-words-open .ap-jump, html.hp-words-open .ap-skip { width: 40px; height: 40px; color: var(--hp-on-chrome); }
+html.hp-words-open .ap-jump:active, html.hp-words-open .ap-skip:active, html.hp-words-open .lnp-words-btn:active { background: rgba(255,255,255,0.12); }
+html.hp-words-open .ap-jump .material-symbols-rounded { font-size: 24px; }
+html.hp-words-open .ap-skip .material-symbols-rounded { font-size: 22px; }
+html.hp-words-open .play-btn { width: 44px; height: 44px; margin: 0 4px; background: var(--hp-metal); color: var(--hp-metal-on); }
+html.hp-words-open .play-btn .material-symbols-rounded { font-size: 26px; }
+html.hp-words-open .play-btn:focus-visible, html.hp-words-open .ap-jump:focus-visible, html.hp-words-open .ap-skip:focus-visible,
+html.hp-words-open .lnp-words-btn:focus-visible, html.hp-words-open .speed-toggle:focus-visible,
+html.hp-words-open .progress-bar-track:focus-visible { outline-color: var(--hp-on-chrome); }
+html.hp-words-open .audio-progress-wrap { position: relative; margin-top: 2px; }
+html.hp-words-open .progress-bar-track { width: auto; height: 8px; margin: 6px 52px; background: rgba(255,255,255,0.16); border-color: transparent; }
+html.hp-words-open .progress-bar-fill { background: var(--hp-metal); }
+html.hp-words-open .progress-bar-fill::after { width: 16px; height: 16px; right: -8px; background: var(--hp-on-chrome); border-color: var(--hp-metal); box-shadow: none; }
+html.hp-words-open .time-display { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); align-items: center; pointer-events: none; color: var(--hp-chrome-muted); }
+html.hp-words-open .lnp-words-btn { color: var(--hp-on-chrome); }
+html.hp-words-open .speed-toggle { background: rgba(255,255,255,0.12); color: var(--hp-on-chrome); }
+/* the header row (SW v29): a chevron and the chapter's name, all one button back to the player */
+.lnp-collapse { display: none; }
+html.hp-words-open .lnp-collapse {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 48px; margin: 0 0 4px; padding: 2px 104px 2px 0;
+  border: 0; background: none; color: var(--hp-on-chrome); font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lnp-collapse-ic {
+  flex: none; width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.14); transition: background 0.2s;
+}
+.lnp-collapse-ic .material-symbols-rounded { font-size: 28px; }
+html.hp-words-open .lnp-collapse:active .lnp-collapse-ic { background: rgba(255,255,255,0.3); transition: none; }
+@media (hover: hover) { html.hp-words-open .lnp-collapse:hover .lnp-collapse-ic { background: rgba(255,255,255,0.22); } }
+html.hp-words-open .lnp-collapse:focus-visible { outline: 2px solid var(--hp-on-chrome); outline-offset: 2px; border-radius: 24px; }
+.lnp-collapse-txt { display: flex; flex-direction: column; min-width: 0; }
+.lnp-collapse-ch { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--hp-chrome-accent); }
+.lnp-collapse-t { font-family: var(--font-serif); font-size: 18px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.hp-words-open .lnp-tools { top: 12px; }
+html.hp-words-open .audio-controls { justify-content: center; }
+
+/* the page of words */
+html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; min-height: 0; position: relative; }
+.lw-scroll {
+  position: relative; flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  padding: 26px 24px 0;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 64px), transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 64px), transparent 100%);
+  scrollbar-width: none;
+}
+.lw-scroll::-webkit-scrollbar { display: none; }
+.lw-scroll:focus-visible { outline: 2px solid var(--hp-on-chrome); outline-offset: -4px; }
+.lw-page { max-width: 34em; margin: 0 auto; font-family: var(--font-serif); font-size: clamp(19px, 5.3vw, 22px); line-height: 1.55; color: var(--hp-stage-dim); }
+.lw-head { text-align: center; margin: 0 0 14px; }
+.lw-eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hp-chrome-accent); }
+.lw-title { font-family: var(--font-serif); font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--hp-on-chrome); margin: 8px 0 0; }
+.lw-p { margin: 0 0 0.85em; }
+.lw-p--intro { text-align: center; font-style: italic; font-size: 0.78em; line-height: 1.5; max-width: 24em; margin: 0 auto; }
+.lw-p--first::first-letter { float: left; font-size: 3.2em; line-height: 0.86; font-weight: 600; margin: 0.07em 0.08em 0 0; color: var(--hp-chrome-accent); }
+.lw-orn { display: flex; justify-content: center; margin: 16px 0 24px; color: var(--hp-chrome-accent); }
+.lw-orn svg, .lw-end svg { width: 24px; height: 24px; display: block; margin: 0 auto; }
+.lw-w { border-radius: 4px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 0.2s ease, text-shadow 0.2s ease; }
+.lw-p.is-cur .lw-w.is-on { color: var(--hp-on-chrome); text-shadow: 0 0 14px rgba(255,255,255,0.3); }
+.lw-w:active { background: rgba(255,255,255,0.14); }
+@media (hover: hover) { .lw-w:hover { background: rgba(255,255,255,0.08); } }
+.lw-msg { text-align: center; font-style: italic; font-size: 17px; line-height: 1.5; max-width: 22em; margin: 26px auto; }
+.lw-retry { font: inherit; color: var(--hp-on-chrome); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.lw-end { height: 55vh; padding-top: 14px; text-align: center; color: var(--hp-chrome-accent); }
+.lw-end-label { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hp-chrome-muted); }
+.lw-follow {
+  position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%);
+  display: none; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 20px;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  background: var(--hp-metal); color: var(--hp-metal-on); border: 0; cursor: pointer;
+  box-shadow: 0 8px 22px -6px rgba(0,0,0,0.55);
+  -webkit-tap-highlight-color: transparent;
+}
+.lw-follow.is-shown { display: inline-flex; animation: hpWordsIn 0.2s ease both; }
+.lw-follow .material-symbols-rounded { font-size: 18px; }
+.lw-follow:focus-visible { outline: 2px solid var(--hp-on-chrome); outline-offset: 2px; }
+
+/* phone: the stage is fixed between the top bar and the bottom nav (the desktop layer has its own) */
+@media not all and (min-width: 744px) and (min-height: 500px) {
+  html.hp-words-open .listen-player {
+    position: fixed; z-index: 90;
+    top: calc(56px + env(safe-area-inset-top, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0;
+    margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  }
+}
+@media (max-width: 359px) { html.hp-words-open .ap-skip { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html.hp-words-open .listen-player, .lw-follow.is-shown { animation: none; }
+  .lw-w { transition: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .book-tile, .listen-track-btn, .ltb-fill, .progress-bar-fill, .speed-toggle .speed-caret { transition: none; }
@@ -2784,7 +2980,28 @@ html.install-page-open body { overflow: hidden; }
     opacity: 0.9;
   }
   #section-listen .lnp-title { font-size: 22px; }
-  #section-listen .speed-menu { top: 28px; right: 30px; z-index: 1; }
+  #section-listen .lnp-tools { top: 28px; right: 30px; z-index: 1; }
+  #section-listen .lnp-words-btn { color: var(--hp-on-chrome); }          /* it sits on the cover */
+  #section-listen .lnp-words-btn:active { background: rgba(255,255,255,0.12); }
+  #section-listen .listen-player.has-words .lnp-eyebrow,
+  #section-listen .listen-player.has-words .lnp-title { padding-right: 68px; }  /* the tools are on the cover, not beside these */
+  /* Listen › Words: the stage fills the content column (the cover, the books and the chapter list step aside) */
+  html.hp-words-open #section-listen .section-inner { padding-top: 16px; padding-bottom: 16px; }
+  html.hp-words-open #section-listen .listen-player {
+    grid-column: 1 / -1; grid-row: 1;
+    height: calc(100dvh - 32px); padding: 0; overflow: hidden;
+    border-color: var(--hp-chrome-accent);
+  }
+  html.hp-words-open #section-listen .listen-player::before,
+  html.hp-words-open #section-listen .listen-player::after { display: none; }
+  html.hp-words-open #section-listen .lnp-main { padding: 10px 18px 8px; }
+  html.hp-words-open #section-listen .lnp-tools { top: 14px; right: 18px; }
+  html.hp-words-open .lnp-collapse-t { font-size: 20px; }
+  html.hp-words-open .lw-scroll { padding: 40px 48px 0; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+  html.hp-words-open .lw-scroll::-webkit-scrollbar { display: block; width: 8px; }
+  html.hp-words-open .lw-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.28); border-radius: 4px; }
+  html.hp-words-open .lw-page { font-size: 24px; }
+  html.hp-words-open .lw-title { font-size: 38px; }
 
   /* Play › The Half-Way Quest — cover: photo | brief; a challenge: photo (stays in view) | its stages */
   .quest-cover { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: stretch; }
@@ -2856,6 +3073,8 @@ html[data-mono="1"] {
   --hp-chrome-muted: #FFFFFF;
   --hp-chrome-accent: #FFFFFF;
   --hp-chrome-indicator: #000000;
+  --hp-stage: #000000;
+  --hp-stage-dim: #FFFFFF;
   --house-gryffindor-plate: #000000;
   --house-gryffindor-metal: #FFFFFF;
   --house-hufflepuff-plate: #000000;
@@ -3002,6 +3221,13 @@ html[data-mono="1"] .house-app-bar .icon-btn:active { background: #FFF; color: #
 html[data-mono="1"] .splash { background: #000; }
 html[data-mono="1"] .sp-piece { filter: none; }
 html[data-mono="1"] .splash-bloom { background: #FFF; }
+/* Passcode lock in Colorblind Mode */
+html[data-mono="1"] .lock { background: #000; }
+html[data-mono="1"] .lock-key { background: none; border: 1.5px solid #FFF; }
+html[data-mono="1"] .lock-key:active { background: #FFF; color: #000; }
+html[data-mono="1"] .lock-key:active .lk-l { color: #000; }
+html[data-mono="1"] .lock-mark { color: #FFF; }
+html[data-mono="1"] .lk-l { opacity: 1; }
 html[data-mono="1"] .book-tile { background: #FFF; color: #000; border-color: #000; box-shadow: none; }
 html[data-mono="1"] .book-tile[aria-selected="true"] { background: #000; color: #FFF; border-color: #000; }
 html[data-mono="1"] .book-tile[aria-selected="true"] .book-tile-num,
@@ -3018,6 +3244,20 @@ html[data-mono="1"] .listen-track-btn.is-playing { background: #000; color: #FFF
 html[data-mono="1"] .listen-track-btn.is-playing .ltb-num, html[data-mono="1"] .listen-track-btn.is-playing .ltb-sub { color: #FFF; }
 html[data-mono="1"] .listen-track-btn.is-playing .ltb-icon, html[data-mono="1"] .listen-track-btn.is-done .ltb-icon { background: #FFF; color: #000; border: 1.5px solid #000; }
 html[data-mono="1"] .ltb-fill { background: #000; opacity: 0.12; }
+/* Listen › Words in Colorblind Mode: a black stage, white type; the words said so far are underlined
+   (no colour or glow to rely on) and the rest sit back at 62 % */
+html[data-mono="1"].hp-words-open #section-listen .listen-player { background: #000; color: #FFF; border-color: #FFF; }
+html[data-mono="1"].hp-words-open .lnp-main { border-bottom-color: #FFF; }
+html[data-mono="1"] .lnp-collapse-ic { background: #000; box-shadow: inset 0 0 0 1.5px #FFF; }
+html[data-mono="1"] .lnp-collapse-ch { color: #FFF; }
+html[data-mono="1"].hp-words-open .play-btn { background: #FFF; color: #000; }
+html[data-mono="1"].hp-words-open .speed-toggle { background: #000; color: #FFF; box-shadow: inset 0 0 0 1.5px #FFF; }
+html[data-mono="1"].hp-words-open .progress-bar-track { background: #000; border-color: #FFF; }
+html[data-mono="1"].hp-words-open .progress-bar-fill { background: #FFF; }
+html[data-mono="1"].hp-words-open .progress-bar-fill::after { background: #000; border-color: #FFF; }
+html[data-mono="1"] .lw-w { opacity: 0.62; }
+html[data-mono="1"] .lw-p.is-cur .lw-w.is-on { opacity: 1; text-shadow: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+html[data-mono="1"] .lw-follow { background: #FFF; color: #000; box-shadow: none; }
 html[data-mono="1"] .lnp-note { color: #000; font-weight: 600; }
 html[data-mono="1"] .club-intro, html[data-mono="1"] .class-card { background: #FFF; color: #000; border: 1px solid #000; box-shadow: none; }
 html[data-mono="1"] .class-card.open { border: 2px solid #000; }
@@ -3228,6 +3468,9 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
   <symbol id="hp-glasses" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="butt" stroke-linejoin="round"><circle cx="25.62" cy="50" r="16.12"/><circle cx="74.38" cy="50" r="16.12"/><path d="M41.75 50 Q50 42.2 58.25 50"/></g></symbol>
   <symbol id="hp-hat" viewBox="0 0 100 100"><path fill="currentColor" d="M46.5 18.5C48.17 16.58 49.75 14.42 52 13.5C54.25 12.58 57.33 12.67 60 13C62.67 13.33 65.33 14.08 68 15.5C70.67 16.92 73.33 19.5 76 21.5C73.67 22.5 71.08 23.67 69 24.5C66.92 25.33 64.83 25.42 63.5 26.5C62.17 27.58 61.17 29.25 61 31C60.83 32.75 61.83 34.83 62.5 37C63.17 39.17 64.33 41.58 65 44C65.67 46.42 65.83 49.17 66.5 51.5C67.17 53.83 68 55.92 69 58C70 60.08 70.5 62.92 72.5 64C74.5 65.08 78.08 64.33 81 64.5C83.92 64.67 87.83 64.33 90 65C92.17 65.67 93.75 67.25 94 68.5C94.25 69.75 92.33 71.17 91.5 72.5C88.67 73.33 86.08 74.33 83 75C79.92 75.67 76.83 75.75 73 76.5C69.17 77.25 64.5 78.33 60 79.5C55.5 80.67 50.67 82.33 46 83.5C41.33 84.67 36.33 86 32 86.5C27.67 87 23.67 86.92 20 86.5C16.33 86.08 12.33 85.17 10 84C7.67 82.83 6.17 80.92 6 79.5C5.83 78.08 8 76.83 9 75.5C12 75 15 74.5 18 74C21 73.5 25 73.83 27 72.5C29 71.17 29.25 68.25 30 66C30.75 63.75 30.83 61.33 31.5 59C32.17 56.67 33.58 54.33 34 52C34.42 49.67 33.75 47.33 34 45C34.25 42.67 34.75 40.25 35.5 38C36.25 35.75 37.42 33.67 38.5 31.5C39.58 29.33 40.67 27.17 42 25C43.33 22.83 44.83 20.42 46.5 18.5Z"/></symbol>
   <symbol id="hp-snitch" viewBox="0 0 100 100"><path fill="currentColor" d="M33 55 A17 17 0 1 1 67 55 A17 17 0 1 1 33 55 Z M60 50C61 48 65.17 46.08 68 44C70.83 41.92 74 39.58 77 37.5C80 35.42 83.17 33.17 86 31.5C88.83 29.83 91.33 28.83 94 27.5C93.83 29.33 94.5 30.33 93.5 33C92.5 35.67 89.83 40 88 43.5C87.17 42.33 86.33 41.17 85.5 40C83.83 43.17 82.17 46.33 80.5 49.5C79.83 48.5 79.17 47.5 78.5 46.5C77 49.33 75.5 52.17 74 55C73.5 54 73 53 72.5 52C71.17 54.67 69.83 57.33 68.5 60C66.33 58.67 63.42 57.67 62 56C60.58 54.33 59 52 60 50Z M38 56C36.58 57.67 33.67 58.67 31.5 60C30.17 57.33 28.83 54.67 27.5 52C27 53 26.5 54 26 55C24.5 52.17 23 49.33 21.5 46.5C20.83 47.5 20.17 48.5 19.5 49.5C17.83 46.33 16.17 43.17 14.5 40C13.67 41.17 12.83 42.33 12 43.5C10.17 40 7.5 35.67 6.5 33C5.5 30.33 6.17 29.33 6 27.5C8.67 28.83 11.17 29.83 14 31.5C16.83 33.17 20 35.42 23 37.5C26 39.58 29.17 41.92 32 44C34.83 46.08 39 48 40 50C41 52 39.42 54.33 38 56Z"/></symbol>
+  <defs><mask id="hp-words-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="13" r="1.9" stroke="none"/><path d="M8.3 13.2C8.1 10.8 9.1 9.2 11 8.5" fill="none"/><circle cx="14.7" cy="13" r="1.9" stroke="none"/><path d="M13 13.2C12.8 10.8 13.8 9.2 15.7 8.5" fill="none"/></g></mask></defs>
+  <symbol id="hp-words" viewBox="0 0 24 24"><path d="M8.26 18.89A8.6 8.6 0 1 0 4.71 15.34L3.4 20.6Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><g fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="13" r="1.85" stroke="none"/><path d="M8.3 13.2C8.1 10.8 9.1 9.2 11 8.5" fill="none"/><circle cx="14.7" cy="13" r="1.85" stroke="none"/><path d="M13 13.2C12.8 10.8 13.8 9.2 15.7 8.5" fill="none"/></g></symbol>
+  <symbol id="hp-words-on" viewBox="0 0 24 24"><path d="M8.26 18.89A8.6 8.6 0 1 0 4.71 15.34L3.4 20.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" mask="url(#hp-words-cut)"/></symbol>
 </svg>
 
 <!-- ── Splash / loading screen (html.splash only — first run and once per day) ── -->
@@ -3264,6 +3507,99 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
   setTimeout(function () { splash.classList.add('burst'); }, 2300); // flare + bloom fills the page
   setTimeout(land, 2850);
   setTimeout(done, 3000);
+})();
+</script>
+
+<!-- ── Passcode lock (SW v28): sits just under the splash, so it is what the splash fades onto; shown while
+     html.hp-locked (set by the head script until the right code has been entered on this device) ── -->
+<div id="hp-lock" class="lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-inner">
+    <svg class="lock-mark" aria-hidden="true" focusable="false"><use href="#hp-hallows"/></svg>
+    <h1 class="lock-title" id="lockTitle">Enter Passcode</h1>
+    <div class="lock-dots" id="lockDots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <p class="lock-status" id="lockStatus" role="status" aria-live="polite"></p>
+    <div class="lock-pad" id="lockPad">
+      <button class="lock-key" type="button" data-d="1" aria-label="1"><span class="lk-n">1</span><span class="lk-l">&nbsp;</span></button>
+      <button class="lock-key" type="button" data-d="2" aria-label="2"><span class="lk-n">2</span><span class="lk-l">ABC</span></button>
+      <button class="lock-key" type="button" data-d="3" aria-label="3"><span class="lk-n">3</span><span class="lk-l">DEF</span></button>
+      <button class="lock-key" type="button" data-d="4" aria-label="4"><span class="lk-n">4</span><span class="lk-l">GHI</span></button>
+      <button class="lock-key" type="button" data-d="5" aria-label="5"><span class="lk-n">5</span><span class="lk-l">JKL</span></button>
+      <button class="lock-key" type="button" data-d="6" aria-label="6"><span class="lk-n">6</span><span class="lk-l">MNO</span></button>
+      <button class="lock-key" type="button" data-d="7" aria-label="7"><span class="lk-n">7</span><span class="lk-l">PQRS</span></button>
+      <button class="lock-key" type="button" data-d="8" aria-label="8"><span class="lk-n">8</span><span class="lk-l">TUV</span></button>
+      <button class="lock-key" type="button" data-d="9" aria-label="9"><span class="lk-n">9</span><span class="lk-l">WXYZ</span></button>
+      <span class="lock-gap" aria-hidden="true"></span>
+      <button class="lock-key" type="button" data-d="0" aria-label="0"><span class="lk-n">0</span><span class="lk-l">&nbsp;</span></button>
+      <button class="lock-del" type="button" id="lockDel" aria-label="Delete"><span class="material-symbols-rounded" aria-hidden="true">backspace</span></button>
+    </div>
+  </div>
+</div>
+<script>
+/* The lock is a curtain, not a vault: this is a public static site, so the code only keeps casual visitors
+   out. It is kept as a salted FNV-1a hash (HP_LOCK, in the head script) rather than as the digits. A right
+   code is remembered on this device ('hp-unlock' = the hash, so changing the code locks every device again). */
+(function () {
+  var root = document.documentElement, lock = document.getElementById('hp-lock');
+  if (!lock) return;
+  if (!root.classList.contains('hp-locked')) { lock.parentNode.removeChild(lock); return; }
+  var LEN = 4, code = '', busy = false;
+  var dots = lock.querySelectorAll('.lock-dots span'), dotsBox = document.getElementById('lockDots');
+  var status = document.getElementById('lockStatus'), del = document.getElementById('lockDel');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function hash(s) { var x = 0x811c9dc5; for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return x.toString(16); }
+  function paint() {
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < code.length);
+    del.classList.toggle('is-shown', code.length > 0);
+  }
+  function siblings(on) {                         // everything behind the lock: unreachable while it is up
+    var kids = document.body.children;
+    for (var i = 0; i < kids.length; i++) if (kids[i] !== lock && kids[i].tagName !== 'SCRIPT') { if (on) kids[i].setAttribute('inert', ''); else kids[i].removeAttribute('inert'); }
+  }
+  function unlock() {
+    try { localStorage.setItem('hp-unlock', window.HP_LOCK); } catch (e) {}
+    status.textContent = 'Unlocked';
+    lock.classList.add('is-open');
+    siblings(false);
+    root.classList.remove('hp-locked');
+    window.removeEventListener('keydown', onKey, true);
+    setTimeout(function () {
+      if (lock.parentNode) lock.parentNode.removeChild(lock);
+      var hp = document.getElementById('house-page');
+      var f = root.classList.contains('house-page-open') && hp ? hp.querySelector('button') : null;
+      if (f) f.focus();
+    }, reduce ? 0 : 420);
+  }
+  function wrong() {
+    busy = true;
+    status.textContent = 'Wrong passcode. Try again.';
+    if (!reduce) dotsBox.classList.add('is-wrong');
+    setTimeout(function () { code = ''; busy = false; dotsBox.classList.remove('is-wrong'); paint(); }, 520);
+  }
+  function press(d) {
+    if (busy || code.length >= LEN) return;
+    code += d; status.textContent = ''; paint();
+    if (code.length === LEN) {
+      busy = true;
+      setTimeout(function () { if (hash('hp-lock:' + code) === window.HP_LOCK) unlock(); else wrong(); }, 140);
+    }
+  }
+  function back() { if (busy || !code) return; code = code.slice(0, -1); paint(); }
+  lock.addEventListener('click', function (e) {
+    var k = e.target.closest ? e.target.closest('.lock-key') : null;
+    if (k) press(k.getAttribute('data-d'));
+    else if (e.target.closest && e.target.closest('#lockDel')) back();
+  });
+  function onKey(e) {                             // capture phase: the app's own shortcuts never see a key
+    if (e.key === 'Tab') return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace' || e.key === 'Delete') back();
+    else if (e.key !== 'Enter' && e.key !== ' ') { /* swallow */ }
+    else return;                                  // Enter / Space activate the focused key as usual
+    e.preventDefault(); e.stopImmediatePropagation();
+  }
+  window.addEventListener('keydown', onKey, true);
+  document.addEventListener('DOMContentLoaded', function () { if (root.classList.contains('hp-locked')) siblings(true); });
+  paint();
 })();
 </script>
 
@@ -3435,31 +3771,41 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
       </div>
       <div class="book-picker" id="listenBooks" role="tablist" aria-label="Choose a book"></div>
       <div class="listen-player idle" id="listenNowPlaying">
-        <div class="lnp-eyebrow"><span class="material-symbols-rounded" aria-hidden="true">graphic_eq</span><span id="lnpEyebrowText">Player</span></div>
-        <div class="lnp-title" id="lnpTitle" aria-live="polite">Tap a chapter to begin</div>
-        <div id="lnpControls" data-track-id="">
-          <div class="audio-controls">
-            <button class="ap-skip" id="lnpPrev" type="button" onclick="listenSkip(-1)" aria-label="Previous chapter" disabled><span class="material-symbols-rounded" aria-hidden="true">skip_previous</span></button>
-            <button class="ap-jump" type="button" onclick="jumpAudio(currentAudioId,-30)" aria-label="Back 30 seconds"><span class="material-symbols-rounded" aria-hidden="true">replay_30</span></button>
-            <button class="play-btn" id="lnpPlay" type="button" onclick="togglePlay(currentAudioId)" aria-label="Play"><span class="material-symbols-rounded ap-icon" aria-hidden="true">play_arrow</span></button>
-            <button class="ap-jump" type="button" onclick="jumpAudio(currentAudioId,30)" aria-label="Forward 30 seconds"><span class="material-symbols-rounded" aria-hidden="true">forward_30</span></button>
-            <button class="ap-skip" id="lnpNext" type="button" onclick="listenSkip(1)" aria-label="Next chapter" disabled><span class="material-symbols-rounded" aria-hidden="true">skip_next</span></button>
+        <div class="lnp-main">
+          <button class="lnp-collapse" id="lnpCollapse" type="button" onclick="closeWords()" aria-label="Back to the player" title="Back to the player"><span class="lnp-collapse-ic" aria-hidden="true"><span class="material-symbols-rounded">keyboard_arrow_down</span></span><span class="lnp-collapse-txt"><span class="lnp-collapse-ch" id="lnpCollapseCh"></span><span class="lnp-collapse-t" id="lnpCollapseT"></span></span></button>
+          <div class="lnp-eyebrow"><span class="material-symbols-rounded" aria-hidden="true">graphic_eq</span><span id="lnpEyebrowText">Player</span></div>
+          <div class="lnp-title" id="lnpTitle" aria-live="polite">Tap a chapter to begin</div>
+          <div id="lnpControls" data-track-id="">
+            <div class="audio-controls">
+              <button class="ap-skip" id="lnpPrev" type="button" onclick="listenSkip(-1)" aria-label="Previous chapter" disabled><span class="material-symbols-rounded" aria-hidden="true">skip_previous</span></button>
+              <button class="ap-jump" type="button" onclick="jumpAudio(currentAudioId,-30)" aria-label="Back 30 seconds"><span class="material-symbols-rounded" aria-hidden="true">replay_30</span></button>
+              <button class="play-btn" id="lnpPlay" type="button" onclick="togglePlay(currentAudioId)" aria-label="Play"><span class="material-symbols-rounded ap-icon" aria-hidden="true">play_arrow</span></button>
+              <button class="ap-jump" type="button" onclick="jumpAudio(currentAudioId,30)" aria-label="Forward 30 seconds"><span class="material-symbols-rounded" aria-hidden="true">forward_30</span></button>
+              <button class="ap-skip" id="lnpNext" type="button" onclick="listenSkip(1)" aria-label="Next chapter" disabled><span class="material-symbols-rounded" aria-hidden="true">skip_next</span></button>
+            </div>
+            <div class="audio-progress-wrap">
+              <div class="progress-bar-track" id="lnpSeek" role="slider" aria-label="Position in chapter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" onpointerdown="startSeekDrag(event,currentAudioId)" onkeydown="seekKey(event,currentAudioId)"><div class="progress-bar-fill ap-fill"></div></div>
+              <div class="time-display"><span class="ap-elapsed">0:00</span><span class="ap-duration">&mdash;</span></div>
+            </div>
           </div>
-          <div class="audio-progress-wrap">
-            <div class="progress-bar-track" id="lnpSeek" role="slider" aria-label="Position in chapter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0" onpointerdown="startSeekDrag(event,currentAudioId)" onkeydown="seekKey(event,currentAudioId)"><div class="progress-bar-fill ap-fill"></div></div>
-            <div class="time-display"><span class="ap-elapsed">0:00</span><span class="ap-duration">&mdash;</span></div>
+          <p class="lnp-note" id="lnpNote" role="status"></p>
+        </div>
+        <div class="lnp-tools">
+          <button class="lnp-words-btn" id="lnpWordsBtn" type="button" onclick="toggleWords()" aria-pressed="false" aria-controls="lnpWords" aria-label="Show the words" title="Show the words"><svg class="lnp-words-icon wi-off" aria-hidden="true" focusable="false"><use href="#hp-words"/></svg><svg class="lnp-words-icon wi-on" aria-hidden="true" focusable="false"><use href="#hp-words-on"/></svg></button>
+          <div class="speed-menu">
+            <button class="speed-toggle" type="button" onclick="toggleSpeedMenu(this)" aria-label="Playback speed" aria-haspopup="true" aria-expanded="false"><span class="speed-cur">1&times;</span><span class="material-symbols-rounded speed-caret" aria-hidden="true">expand_more</span></button>
+            <div class="speed-pop" role="menu" aria-label="Playback speed">
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="0.8" onclick="setRate(0.8)">0.8&times;</button>
+              <button class="speed-opt ap-rate active" type="button" role="menuitemradio" aria-checked="true" data-rate="1" onclick="setRate(1)">1&times;</button>
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="1.2" onclick="setRate(1.2)">1.2&times;</button>
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="1.5" onclick="setRate(1.5)">1.5&times;</button>
+              <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="2" onclick="setRate(2)">2&times;</button>
+            </div>
           </div>
         </div>
-        <p class="lnp-note" id="lnpNote" role="status"></p>
-        <div class="speed-menu">
-          <button class="speed-toggle" type="button" onclick="toggleSpeedMenu(this)" aria-label="Playback speed" aria-haspopup="true" aria-expanded="false"><span class="speed-cur">1&times;</span><span class="material-symbols-rounded speed-caret" aria-hidden="true">expand_more</span></button>
-          <div class="speed-pop" role="menu" aria-label="Playback speed">
-            <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="0.8" onclick="setRate(0.8)">0.8&times;</button>
-            <button class="speed-opt ap-rate active" type="button" role="menuitemradio" aria-checked="true" data-rate="1" onclick="setRate(1)">1&times;</button>
-            <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="1.2" onclick="setRate(1.2)">1.2&times;</button>
-            <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="1.5" onclick="setRate(1.5)">1.5&times;</button>
-            <button class="speed-opt ap-rate" type="button" role="menuitemradio" aria-checked="false" data-rate="2" onclick="setRate(2)">2&times;</button>
-          </div>
+        <div class="lnp-words" id="lnpWords" role="region" aria-label="The words of this chapter">
+          <div class="lw-scroll" id="lwScroll" tabindex="0"><div class="lw-page" id="lwPage"></div></div>
+          <button class="lw-follow" id="lwFollow" type="button" onclick="wordsFollow()"><span class="material-symbols-rounded" aria-hidden="true">arrow_downward</span><span>Follow along</span></button>
         </div>
       </div>
       <div class="listen-card">
@@ -4110,6 +4456,10 @@ function _onKeydown(e) {
   if (typeof installPageIsOpen === 'function' && installPageIsOpen()) { closeInstall(); return; }
   if (typeof notesModalIsOpen === 'function' && notesModalIsOpen()) { closeNotesModal(); return; }
   if (isSheetOpen()) { closeSheet(); return; }
+  if (typeof wordsAreOpen === 'function' && wordsAreOpen() && !isHeaderMenuOpen()) {   // Listen › Words: the speed menu, then the stage
+    if (document.querySelector('.speed-menu.open')) closeSpeedMenus(); else closeWords();
+    return;
+  }
   if (isHeaderMenuOpen()) closeHeaderMenu();
 }
 
@@ -4822,9 +5172,10 @@ function ensureAudio() {
     }
     renderTrack(currentAudioId); updateTrackButtons();
   });
-  a.addEventListener('play', function () { showListenNote(''); setPlayLoading(false); renderTrack(currentAudioId); updateTrackButtons(); setPlaybackState('playing'); });
+  a.addEventListener('play', function () { showListenNote(''); setPlayLoading(false); renderTrack(currentAudioId); updateTrackButtons(); setPlaybackState('playing'); wordsOnPlay(); });
   a.addEventListener('playing', function () { setPlayLoading(false); });
   a.addEventListener('waiting', function () { setPlayLoading(true); });
+  a.addEventListener('seeked', wordsOnSeek);
   a.addEventListener('pause', function () { setPlayLoading(false); saveAudioPos(currentAudioId, a.currentTime); renderTrack(currentAudioId); updateTrackButtons(); setPlaybackState('paused'); });
   a.addEventListener('ended', function () {
     var id = currentAudioId;
@@ -4857,6 +5208,7 @@ function setCurrentAudio(id) {
   saveListenLast(id);
   showListenNote('');
   renderTrack(id); updateTrackButtons(); updateMediaMetadata();
+  wordsChapter(id);
 }
 function loadTrack(id, autoplay) {
   var m = listenMeta(id); if (!m) return;
@@ -4982,6 +5334,276 @@ function initListen() {
   if (last) setCurrentAudio(last.t);            // "Continue" state — no network until play
   window.addEventListener('pagehide', saveCurrentAudioPos);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveCurrentAudioPos(); });
+  initWords();
+}
+
+/* ── Listen › Words (SW v24): the read-along transcript ─────────────────────
+   LISTEN_WORDS (generated by tools/transcripts.py) names the chapters with a word-timed transcript in
+   assets/words/<book<N>-ch<NN>>.json = {v, b, c, d, p:[paragraph text, words split by single spaces],
+   t:[each word's start in centiseconds, delta-coded]} — fetched on first open, then runtime-cached by
+   the SW. The quote-bubble button shows on the player only for those chapters. Opening it sets
+   html.hp-words-open (CSS turns the player into the reading stage), renders the chapter as <p>s of
+   <span class="lw-w">s and, while the audio plays, a rAF loop lights every word whose start has passed
+   (is-on) and marks the paragraph being read (is-cur — only it shows its lit words). The current line
+   is kept ~30 % down the stage unless the reader scrolls away; "Follow along", play or a seek brings
+   it back. Tapping a word plays from it. Leaving the tab closes the stage and reopens it on return. */
+/* @words-data */
+/* Generated by tools/transcripts.py — chapters with a word-timed transcript in assets/words/. */
+/* PUBLIC BUILD: empty on purpose — the transcripts live only in the local build (tools/local-build.py). */
+var LISTEN_WORDS = [];
+/* @/words-data */
+var WORDS_LEAD = 0.06;                 // light a word a touch early: its colour eases in over 0.2 s
+var _wordsCache = {};                  // base name → parsed JSON
+var _w = {
+  open: false, keep: false, base: null, spans: null, paras: null, paraOf: null, starts: null,
+  lit: -1, cur: -1, follow: true, lineKey: '', raf: 0, tween: 0, lastAuto: 0, pageY: 0, arrow: ''
+};
+
+function wordsBase(id) {
+  var a = id ? LISTEN_ASSET(id) : null;
+  return a ? a.replace(/^.*\//, '').replace(/\.mp3$/, '') : null;
+}
+function hasWords(id) { var b = wordsBase(id); return !!b && LISTEN_WORDS.indexOf(b) !== -1; }
+function wordsAreOpen() { return _w.open; }
+function wordsReduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+function syncWordsButton() {
+  var p = document.getElementById('listenNowPlaying'), b = document.getElementById('lnpWordsBtn');
+  if (p) p.classList.toggle('has-words', hasWords(currentAudioId));
+  var m = listenMeta(currentAudioId), ch = document.getElementById('lnpCollapseCh'), ct = document.getElementById('lnpCollapseT');
+  if (m && ch && ct) { ch.textContent = chapterLabel(m.track); ct.textContent = m.track.t; }
+  if (b) {
+    var label = _w.open ? 'Hide the words' : 'Show the words';
+    b.setAttribute('aria-pressed', _w.open ? 'true' : 'false');
+    b.setAttribute('aria-label', label); b.title = label;
+  }
+}
+function toggleWords() { if (_w.open) closeWords(); else openWords(); }
+function openWords() {
+  if (_w.open || !currentAudioId) return;
+  _w.open = true; _w.keep = false; _w.follow = true; _w.lineKey = '';
+  _w.pageY = window.pageYOffset || 0;
+  closeSpeedMenus();
+  document.documentElement.classList.add('hp-words-open');
+  window.scrollTo(0, 0);
+  syncWordsButton(); wordsFollowPill();
+  wordsLoad(currentAudioId);
+  if (audioIsPlaying(listenAudio)) wordsLoop();
+}
+function closeWords(keep) {
+  if (!_w.open) return;
+  var panel = document.getElementById('lnpWords');
+  var hadFocus = !!(panel && panel.contains(document.activeElement)) || document.activeElement === document.getElementById('lnpCollapse');
+  _w.open = false; _w.keep = !!keep;
+  wordsStop(); wordsTweenStop();
+  closeSpeedMenus();
+  document.documentElement.classList.remove('hp-words-open');
+  syncWordsButton(); wordsFollowPill();
+  if (!keep) window.scrollTo(0, _w.pageY || 0);
+  if (hadFocus) { var b = document.getElementById('lnpWordsBtn'); if (b) b.focus(); }
+}
+// setCurrentAudio → here: the button follows the chapter; an open stage turns to the new chapter
+function wordsChapter(id) {
+  syncWordsButton();
+  if (_w.open) { _w.follow = true; wordsFollowPill(); wordsLoad(id); }
+}
+
+function wordsHead(m) {
+  if (!m) return '';
+  return '<header class="lw-head"><div class="lw-eyebrow">Book ' + m.book.n + ' · ' + chapterLabel(m.track) + '</div>' +
+    '<h3 class="lw-title">' + listenEsc(m.track.t) + '</h3></header>';
+}
+function wordsLoad(id) {
+  var page = document.getElementById('lwPage'); if (!page) return;
+  var base = wordsBase(id), m = listenMeta(id);
+  if (base && base === _w.base && _w.spans) { _w.lineKey = ''; wordsSync(true); return; }
+  _w.base = base; _w.spans = null; _w.paras = null; _w.lit = -1; _w.cur = -1; _w.lineKey = '';
+  var sc = document.getElementById('lwScroll'); if (sc) { wordsTweenStop(); wordsSetScroll(sc, 0); }
+  if (!hasWords(id)) {
+    page.innerHTML = wordsHead(m) + '<p class="lw-msg">The words for this chapter aren’t here yet. Keep listening, or close the words to see every chapter.</p>';
+    return;
+  }
+  if (_wordsCache[base]) { wordsRender(_wordsCache[base], m); return; }
+  page.innerHTML = wordsHead(m) + '<p class="lw-msg">Turning to the page…</p>';
+  fetch('assets/words/' + base + '.json').then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (d) {
+    _wordsCache[base] = d;
+    if (_w.base === base && !_w.spans) wordsRender(d, listenMeta(currentAudioId));
+  }).catch(function () {
+    if (_w.base !== base || _w.spans) return;
+    _w.base = null;                                  // so "try again" refetches
+    page.innerHTML = wordsHead(m) + '<p class="lw-msg">The words didn’t load. Check your connection, then <button class="lw-retry" type="button" onclick="wordsLoad(currentAudioId)">try again</button>.</p>';
+  });
+}
+function wordsRender(d, m) {
+  var page = document.getElementById('lwPage'); if (!page || !d || !d.p || !d.t) return;
+  var n = d.t.length, starts = new Float64Array(n), paraOf = new Int32Array(n), acc = 0, k = 0, i;
+  for (i = 0; i < n; i++) { acc += d.t[i]; starts[i] = acc / 100; }
+  var intro = d.p.length > 1 && d.p[0].split(' ').length <= 24;     // the narrator's title announcement
+  var out = [wordsHead(m)];
+  d.p.forEach(function (p, pi) {
+    var ws = p.split(' ');
+    var html = '<p class="lw-p' + (intro && pi === 0 ? ' lw-p--intro' : '') + (pi === (intro ? 1 : 0) ? ' lw-p--first' : '') + '">';
+    for (var j = 0; j < ws.length; j++) {
+      if (k < n) paraOf[k] = pi;
+      k++;
+      html += '<span class="lw-w">' + listenEsc(ws[j]) + '</span>' + (j < ws.length - 1 ? ' ' : '');
+    }
+    out.push(html + '</p>');
+    if (intro && pi === 0) out.push('<div class="lw-orn" aria-hidden="true"><svg focusable="false"><use href="#hp-hallows"/></svg></div>');
+  });
+  out.push('<div class="lw-end" aria-hidden="true"><svg focusable="false"><use href="#hp-hallows"/></svg><span class="lw-end-label">End of ' + (m ? listenEsc(chapterLabel(m.track)) : 'the chapter') + '</span></div>');
+  if (k !== n && window.console) console.warn('[words] ' + k + ' words but ' + n + ' times');
+  page.innerHTML = out.join('');
+  _w.spans = page.getElementsByClassName('lw-w');
+  _w.paras = page.getElementsByClassName('lw-p');
+  _w.starts = k < n ? starts.subarray(0, k) : starts;
+  _w.paraOf = paraOf; _w.lit = -1; _w.cur = -1; _w.lineKey = '';
+  wordsSync(true);
+}
+
+// Where the voice is: the live element once it has restored its spot, else the saved spot ("Continue").
+function wordsTime() {
+  var a = listenAudio;
+  if (a && a.getAttribute('data-id') === currentAudioId && _listenRestored && !a.error) return a.currentTime;
+  return getAudioPos(currentAudioId);
+}
+function wordIndexAt(t) {
+  var s = _w.starts, lo = 0, hi = s.length - 1, ans = -1;
+  while (lo <= hi) { var mid = (lo + hi) >> 1; if (s[mid] <= t) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans;
+}
+function wordsSync(jump) {
+  if (!_w.open || !_w.spans || _w.base !== wordsBase(currentAudioId)) return;
+  var spans = _w.spans, i = Math.min(wordIndexAt(wordsTime() + WORDS_LEAD), spans.length - 1), j;
+  if (i > _w.lit) for (j = _w.lit + 1; j <= i; j++) spans[j].classList.add('is-on');
+  else if (i < _w.lit) for (j = _w.lit; j > i; j--) spans[j].classList.remove('is-on');
+  _w.lit = i;
+  var p = i >= 0 ? _w.paraOf[i] : -1;
+  if (p !== _w.cur) {
+    if (_w.cur >= 0 && _w.paras[_w.cur]) _w.paras[_w.cur].classList.remove('is-cur');
+    if (p >= 0 && _w.paras[p]) _w.paras[p].classList.add('is-cur');
+    _w.cur = p;
+  }
+  if (_w.follow) wordsScroll(jump); else wordsFollowPill();
+}
+
+/* ── keeping the voice in view ── */
+function wordsAnchor() { return (_w.spans && _w.spans.length) ? _w.spans[Math.max(0, _w.lit)] : null; }
+// The page holds still while a section (paragraph) is read and only moves when the next one begins:
+// then that section glides to the middle of the clear part of the stage, with the one before above it
+// and the one after below. A section taller than the stage (rare: large text, a narrow phone) shows its
+// top first and turns a page at a time as the voice nears the bottom.
+var WORDS_FADE_T = 26, WORDS_FADE_B = 64;        // the .lw-scroll mask's top / bottom fades
+function wordsScroll(jump) {
+  var sc = document.getElementById('lwScroll'); if (!sc || !_w.paras) return;
+  var H = sc.clientHeight, view = H - WORDS_FADE_T - WORDS_FADE_B, p = _w.cur, target, key;
+  if (p < 0 || !_w.paras[p]) { target = 0; key = 'top'; }
+  else {
+    var para = _w.paras[p], top = para.offsetTop, h = para.offsetHeight;   // .lw-scroll is the offsetParent
+    if (h <= view - 40) {
+      target = Math.round(top + h / 2 - (WORDS_FADE_T + view / 2)); key = 'p' + p;
+    } else {
+      var el = wordsAnchor(), wt = el ? el.offsetTop : top, step = Math.max(120, view - 80);
+      target = top - WORDS_FADE_T - 12;
+      while (wt + 48 > target + WORDS_FADE_T + view) target += step;
+      key = 'p' + p + ':' + target;
+    }
+  }
+  target = Math.max(0, Math.min(Math.round(target), sc.scrollHeight - H));
+  if (!jump && key === _w.lineKey) return;       // same section: the page stays where it is
+  _w.lineKey = key;
+  if (jump || wordsReduced()) { wordsTweenStop(); wordsSetScroll(sc, target); }
+  else wordsTween(sc, target);
+}
+function wordsSetScroll(sc, y) { _w.lastAuto = Date.now(); sc.scrollTop = y; }
+function wordsTween(sc, to) {
+  wordsTweenStop();
+  var from = sc.scrollTop, dist = to - from; if (Math.abs(dist) < 2) return;
+  var t0 = 0, dur = Math.min(950, 520 + Math.abs(dist) * 0.35);   // one calm glide per section
+  var step = function (now) {
+    if (!t0) t0 = now;
+    var p = Math.min(1, (now - t0) / dur), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    wordsSetScroll(sc, from + dist * e);
+    _w.tween = p < 1 ? requestAnimationFrame(step) : 0;
+  };
+  _w.tween = requestAnimationFrame(step);
+}
+function wordsTweenStop() { if (_w.tween) cancelAnimationFrame(_w.tween); _w.tween = 0; }
+function wordsUnfollow() {
+  if (!_w.open || !_w.follow) return;
+  _w.follow = false; wordsTweenStop(); wordsFollowPill();
+}
+function wordsFollow() {
+  _w.follow = true; _w.lineKey = ''; wordsFollowPill(); wordsScroll(false);
+}
+function wordsFollowPill() {
+  var pill = document.getElementById('lwFollow'); if (!pill) return;
+  var show = _w.open && !_w.follow && !!_w.spans;
+  if (show) {                                    // point the arrow at the voice
+    var sc = document.getElementById('lwScroll'), el = wordsAnchor();
+    var arrow = (sc && el && el.offsetTop < sc.scrollTop) ? 'arrow_upward' : 'arrow_downward';
+    if (arrow !== _w.arrow) { var ic = pill.querySelector('.material-symbols-rounded'); if (ic) ic.textContent = arrow; _w.arrow = arrow; }
+  }
+  if (pill.classList.contains('is-shown') !== show) pill.classList.toggle('is-shown', show);
+}
+
+/* ── the clock: a rAF loop while the audio plays with the stage open ── */
+function wordsLoop() {
+  if (_w.raf || !_w.open) return;
+  var tick = function () {
+    _w.raf = 0;
+    wordsSync(false);
+    if (_w.open && audioIsPlaying(listenAudio)) _w.raf = requestAnimationFrame(tick);
+  };
+  _w.raf = requestAnimationFrame(tick);
+}
+function wordsStop() { if (_w.raf) cancelAnimationFrame(_w.raf); _w.raf = 0; }
+function wordsOnPlay() { if (!_w.open) return; _w.follow = true; _w.lineKey = ''; wordsFollowPill(); wordsLoop(); }
+function wordsOnSeek() { if (!_w.open) return; _w.follow = true; _w.lineKey = ''; wordsFollowPill(); wordsSync(false); }
+
+// Tap a word: listen from there.
+function wordsTap(e) {
+  var el = e.target && e.target.closest ? e.target.closest('.lw-w') : null;
+  if (!el || !_w.spans) return;
+  var i = Array.prototype.indexOf.call(_w.spans, el); if (i < 0 || i >= _w.starts.length) return;
+  var id = currentAudioId, t = Math.max(0, _w.starts[i] - 0.05), a = listenAudio;
+  _w.follow = true; _w.lineKey = ''; wordsFollowPill();
+  if (a && a.getAttribute('data-id') === id && _listenRestored && !a.error) {
+    try { a.currentTime = t; } catch (err) {}
+    if (!audioIsPlaying(a)) loadTrack(id, true);
+    wordsSync(false);
+    return;
+  }
+  loadTrack(id, true);                           // not loaded yet: put the spot in once it can seek
+  var b = listenAudio;
+  if (b) b.addEventListener('loadedmetadata', function () { try { b.currentTime = t; } catch (err) {} }, { once: true });
+}
+
+function initWords() {
+  var sc = document.getElementById('lwScroll'), page = document.getElementById('lwPage');
+  if (!sc || !page) return;
+  page.addEventListener('click', wordsTap);
+  sc.addEventListener('scroll', function () { if (Date.now() - _w.lastAuto > 200) wordsUnfollow(); }, { passive: true });
+  sc.addEventListener('wheel', wordsUnfollow, { passive: true });
+  sc.addEventListener('touchmove', wordsUnfollow, { passive: true });
+  document.addEventListener('hp:tab', function (e) {
+    var name = e && e.detail && e.detail.name;
+    if (name !== 'listen' && _w.open) closeWords(true);
+    else if (name === 'listen' && _w.keep && !_w.open) openWords();
+  });
+  var rt = 0;
+  window.addEventListener('resize', function () {
+    if (!_w.open) return;
+    clearTimeout(rt);
+    rt = setTimeout(function () { _w.lineKey = ''; if (_w.follow) wordsScroll(true); else wordsFollowPill(); }, 150);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && _w.open) { _w.lineKey = ''; wordsSync(true); }
+  });
+  syncWordsButton();
 }
 
 /* club.js — Club tab. Harry Potter Book Club.

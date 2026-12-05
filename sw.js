@@ -8,7 +8,9 @@
 // copies: root sw.js and publish/sw.js must stay byte-identical).
 // The Download-the-App screenshots (assets/install/) are deliberately NOT
 // precached: they load lazily when that page is opened, then runtime-cache.
-const CACHE = 'hp-v23';
+// The read-along transcripts (assets/words/, Listen › Words) exist only in the LOCAL build (tools/local-build.py);
+// there they are fetched when a chapter's words are first opened, then runtime-cached.
+const CACHE = 'hp-v30';
 const PRECACHE = [
   "./",
   "index.html",
