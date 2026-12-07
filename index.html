@@ -2592,6 +2592,189 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
 }
 
 
+/* ── READ › IN SUMMARY — "Learn more about the Seven" (SW v32) ───────────────
+   A card on the Read tab (.stats-card, between The Seven Books and the Originals) opens #stats-page, a full-page
+   overlay on the house page's mechanics (.house-overlay / .house-app-bar / .house-inner), like Download the App.
+   Everything on it is drawn from BOOK_STATS (tools/book-stats.py: counts only, no transcript text) by renderStats()
+   on first open. Bars grow from 0 to --w when the page opens (#stats-page.st-go); tokens only. */
+.stats-card { margin-top: 16px; }
+.card.stats-card:active { transform: none; box-shadow: var(--md-sys-elevation-1); }
+@media (hover: hover) { .card.stats-card:hover { transform: none; box-shadow: var(--md-sys-elevation-1); } }
+.stats-card .display { margin-bottom: 4px; }
+.stats-card .lead { margin-bottom: 14px; }
+.st-teaser { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.st-teaser > div {
+  padding: 10px 8px 9px; border-radius: 12px; text-align: center;
+  background: var(--hp-chrome); color: var(--hp-on-chrome);
+}
+.st-teaser b { display: block; font-family: var(--font-serif); font-size: 20px; font-weight: 600; line-height: 1.15; color: var(--hp-chrome-accent); }
+.st-teaser span { display: block; margin-top: 2px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-chrome-muted); }
+
+html.stats-page-open,
+html.stats-page-open body { overflow: hidden; }
+#stats-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 28px 16px calc(72px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 600px) {
+  #stats-body { padding-left: 22px; padding-right: 22px; }
+}
+.stats-inner .guide-display { margin-bottom: 10px; }
+.st-intro {
+  font-family: var(--font-serif); font-style: italic;
+  font-size: 17px; line-height: 1.6;
+  color: var(--md-sys-color-on-surface-variant);
+  margin: 0 0 22px; max-width: 60ch;
+}
+
+/* the headline plate: the grand total, counted up on open */
+.st-hero {
+  position: relative; overflow: hidden;
+  border-radius: 18px; padding: 26px 18px 20px; text-align: center;
+  background: var(--hp-chrome); color: var(--hp-on-chrome);
+  box-shadow: var(--md-sys-elevation-2);
+}
+.st-hero-mark { position: absolute; right: -26px; bottom: -30px; width: 150px; height: 150px; color: var(--hp-chrome-accent); opacity: 0.14; }
+.st-hero-num {
+  position: relative;
+  font-family: var(--font-serif); font-weight: 600;
+  font-size: clamp(44px, 14vw, 72px); line-height: 1;
+  color: var(--hp-chrome-accent);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.st-hero-label { position: relative; margin-top: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hp-on-chrome); }
+.st-hero-row {
+  position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px;
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hp-chrome-muted);
+}
+@media (min-width: 560px) { .st-hero-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.st-hero-row b { display: block; font-family: var(--font-serif); font-size: 22px; font-weight: 600; color: var(--hp-on-chrome); }
+.st-hero-row span { display: block; margin-top: 2px; font-family: var(--font-sans); font-size: 13px; line-height: 1.3; color: var(--hp-chrome-muted); }
+
+/* sections */
+.st-sec { margin-top: 36px; padding-top: 18px; border-top: 2px solid var(--md-sys-color-on-surface); }
+.st-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.st-num { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.16em; color: var(--md-sys-color-secondary); }
+.st-title { font-family: var(--font-serif); font-style: italic; font-size: 21px; line-height: 1.3; font-weight: 600; color: var(--md-sys-color-primary); margin: 0; }
+.st-cap { font-family: var(--font-sans); font-size: 15px; line-height: 1.55; color: var(--md-sys-color-on-surface-variant); margin: 6px 0 16px; max-width: 62ch; }
+.st-cap strong { color: var(--md-sys-color-on-surface); font-weight: 600; }
+
+/* ranked bars: label · value, then the bar */
+.st-bars { list-style: none; margin: 0; padding: 0; }
+.st-row { --w: 0; --st-i: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 7px 0 0; }
+.st-rank { font-family: var(--font-mono); font-size: 11px; color: var(--md-sys-color-secondary); min-width: 2ch; text-align: right; }
+.st-label { font-family: var(--font-sans); font-size: 15px; line-height: 1.35; color: var(--md-sys-color-on-surface); min-width: 0; overflow-wrap: anywhere; }
+.st-label small { display: block; font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin-top: 1px; }
+.st-val { font-family: var(--font-mono); font-size: 13px; color: var(--md-sys-color-on-surface); font-variant-numeric: tabular-nums; }
+.st-track { grid-column: 1 / -1; height: 8px; margin-top: 5px; border-radius: 4px; background: var(--md-sys-color-surface-variant); overflow: hidden; }
+.st-bars--norank .st-row { grid-template-columns: minmax(0, 1fr) auto; }
+.st-fill {
+  display: block; height: 100%; border-radius: 4px; background: var(--md-sys-color-primary);
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--st-i) * 35ms);
+}
+#stats-page.st-go .st-fill { transform: scaleX(var(--w)); }
+.st-row--lead .st-fill { background: var(--md-sys-color-secondary); }
+
+/* Harry: the feature row */
+.st-feature {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 14px 16px; margin: 0 0 12px; border-radius: 14px;
+  background: var(--md-sys-color-surface-container);
+}
+.st-feature-mark { width: 44px; height: 44px; color: var(--md-sys-color-primary); flex-shrink: 0; }
+.st-feature-main { flex: 1; min-width: 150px; }
+.st-feature-num { font-family: var(--font-serif); font-size: 34px; font-weight: 600; line-height: 1.05; color: var(--md-sys-color-primary); }
+.st-feature-sub { font-family: var(--font-sans); font-size: 14px; color: var(--md-sys-color-on-surface-variant); }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.st-chip {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline-variant);
+  font-family: var(--font-sans); font-size: 14px; color: var(--md-sys-color-on-surface);
+}
+.st-chip b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--md-sys-color-secondary); }
+
+/* the four houses, on their own plates (the house page's colours) */
+.st-houses { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.st-house {
+  --w: 0; --st-i: 0;
+  display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; column-gap: 12px;
+  padding: 10px 14px 12px 10px; border-radius: 14px;
+  background: var(--plate); color: var(--house-plate-ink);
+}
+.st-house[data-house="gryffindor"] { --plate: var(--house-gryffindor-plate); --plate-metal: var(--house-gryffindor-metal); }
+.st-house[data-house="hufflepuff"] { --plate: var(--house-hufflepuff-plate); --plate-metal: var(--house-hufflepuff-metal); }
+.st-house[data-house="ravenclaw"]  { --plate: var(--house-ravenclaw-plate);  --plate-metal: var(--house-ravenclaw-metal); }
+.st-house[data-house="slytherin"]  { --plate: var(--house-slytherin-plate);  --plate-metal: var(--house-slytherin-metal); }
+.st-house img { width: 60px; height: 60px; grid-row: span 2; }
+.st-house-name { font-family: var(--font-serif); font-size: 19px; font-weight: 600; color: var(--house-plate-ink); }
+.st-house-val { font-family: var(--font-serif); font-size: 24px; font-weight: 600; color: var(--plate-metal); font-variant-numeric: tabular-nums; }
+.st-house .st-track { grid-column: 2 / -1; background: var(--house-plate-ink); opacity: 0.9; height: 6px; margin-top: 4px; }
+.st-house .st-fill { background: var(--plate-metal); }
+
+/* record holders */
+.st-recs { display: grid; gap: 10px; }
+@media (min-width: 600px) { .st-recs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.st-rec {
+  display: flex; flex-direction: column;
+  padding: 14px 16px 14px; border-radius: 14px;
+  background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant); box-shadow: var(--md-sys-elevation-1);
+}
+.st-rec-k { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--md-sys-color-secondary); }
+.st-rec-v { font-family: var(--font-serif); font-size: 30px; font-weight: 600; line-height: 1.15; color: var(--md-sys-color-primary); margin-top: 4px; overflow-wrap: anywhere; }
+.st-rec-v small { font-family: var(--font-sans); font-size: 15px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); margin-left: 6px; }
+.st-rec-v--word { font-size: clamp(20px, 6vw, 26px); letter-spacing: -0.01em; }
+.st-rec-t { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; color: var(--md-sys-color-on-surface); margin-top: 6px; }
+.st-rec-q { font-family: var(--font-serif); font-style: italic; font-size: 16px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin-top: 8px; }
+.st-rec-also { font-family: var(--font-sans); font-size: 13px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin-top: 8px; overflow-wrap: anywhere; }
+.st-rec .card-cta { margin-top: auto; padding: 10px 12px; font-size: 14px; }
+.st-rec .st-rec-t + .card-cta, .st-rec .st-rec-q + .card-cta { margin-top: 12px; }
+
+/* describing words: a cloud sized by count */
+.st-cloud { list-style: none; margin: 0; padding: 14px 10px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; border-radius: 14px; background: var(--md-sys-color-surface-container); }
+.st-cloud li { font-family: var(--font-serif); font-weight: 600; line-height: 1.15; color: var(--md-sys-color-on-surface); }
+.st-cloud li:nth-child(3n+1) { color: var(--md-sys-color-primary); }
+.st-cloud li:nth-child(3n+2) { color: var(--md-sys-color-secondary); }
+.st-cloud li b { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--md-sys-color-on-surface-variant); margin-left: 3px; vertical-align: super; }
+
+/* spells: the incantation in the serif */
+.st-spells .st-label { font-family: var(--font-serif); font-style: italic; font-size: 17px; }
+
+/* wizarding words: tiles */
+.st-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.st-tiles li { padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline-variant); }
+.st-tiles b { display: block; font-family: var(--font-serif); font-size: 22px; font-weight: 600; color: var(--md-sys-color-primary); font-variant-numeric: tabular-nums; }
+.st-tiles span { display: block; font-family: var(--font-sans); font-size: 14px; color: var(--md-sys-color-on-surface-variant); }
+
+/* voices: dialogue share as columns, one per book */
+.st-cols { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 150px; margin: 4px 0 6px; }
+.st-col { --st-i: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.st-col-val { font-family: var(--font-mono); font-size: 12px; color: var(--md-sys-color-on-surface); margin-bottom: 4px; }
+.st-col-bar { --h: 0; width: 100%; max-width: 40px; flex: 0 0 calc(var(--h) * 1%); border-radius: 6px 6px 2px 2px; background: var(--md-sys-color-primary); transform-origin: bottom center; transform: scaleY(0); transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--st-i) * 60ms); }
+#stats-page.st-go .st-col-bar { transform: scaleY(1); }
+.st-col-bar.is-top { background: var(--md-sys-color-secondary); }
+.st-col-k { font-family: var(--font-mono); font-size: 11px; color: var(--md-sys-color-on-surface-variant); margin-top: 6px; }
+.st-facts { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .st-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.st-facts li { padding: 10px 12px; border-radius: 12px; background: var(--md-sys-color-surface-container); }
+.st-facts b { display: block; font-family: var(--font-serif); font-size: 22px; font-weight: 600; color: var(--md-sys-color-primary); }
+.st-facts span { display: block; font-family: var(--font-sans); font-size: 13px; line-height: 1.35; color: var(--md-sys-color-on-surface-variant); }
+
+.st-foot {
+  margin: 40px 0 0; padding: 12px 14px; border-radius: 10px;
+  background: var(--md-sys-color-surface-variant); color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-fill, .st-col-bar { transition: none; }
+}
+
 /* ── DOWNLOAD THE APP — install walkthrough ─────────────────────────────
    Lifted from reference publish/index.html: .inst-img / .inst-note /
    .inst-install-btn / .home-install (L3392–3405) and the step type it borrows,
@@ -2917,6 +3100,10 @@ html.install-page-open body { overflow: hidden; }
   #install-page .install-inner > .inst-native,
   #install-page .install-inner > .inst-note { grid-column: 1 / -1; }
   #install-page .inst-native + .inst-step { margin-top: 36px; }
+  #stats-page .stats-inner { max-width: 1120px; }
+  #stats-page .st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; align-items: start; }
+  #stats-page .st-wide { grid-column: 1 / -1; }
+  #stats-page .st-recs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ── Splits: the CONTENT area (container "page") is at least 900 px ── */
@@ -3025,7 +3212,9 @@ html.install-page-open body { overflow: hidden; }
   /* Read — 40/60: the seven books stay in view, the Originals list scrolls beside them */
   #section-book .section-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
   #section-book .book-card { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
-  #section-book .jkr-card { margin-top: 0; }
+  #section-book .book-card { grid-row: 1 / span 2; }
+  #section-book .stats-card { grid-column: 2; margin-top: 0; }
+  #section-book .jkr-card { grid-column: 2; margin-top: 16px; }
 }
 /* ── A wide Club panel (container "panel" — its own width, beside or under the subject list):
       the Guides / Notes book strips become an even grid, Classes and Spells lay their cards two across ── */
@@ -3228,6 +3417,12 @@ html[data-mono="1"] .lock-key:active { background: #FFF; color: #000; }
 html[data-mono="1"] .lock-key:active .lk-l { color: #000; }
 html[data-mono="1"] .lock-mark { color: #FFF; }
 html[data-mono="1"] .lk-l { opacity: 1; }
+/* Read › In summary in Colorblind Mode */
+html[data-mono="1"] .st-house { border: 1px solid #FFF; }
+html[data-mono="1"] .st-rec { box-shadow: none; border-color: #000; }
+html[data-mono="1"] .st-teaser > div { border: 1px solid #000; }
+html[data-mono="1"] .st-track { background: #FFF; box-shadow: inset 0 0 0 1px #000; }
+html[data-mono="1"] .st-house .st-track { background: #000; box-shadow: inset 0 0 0 1px #FFF; opacity: 1; }
 html[data-mono="1"] .book-tile { background: #FFF; color: #000; border-color: #000; box-shadow: none; }
 html[data-mono="1"] .book-tile[aria-selected="true"] { background: #000; color: #FFF; border-color: #000; }
 html[data-mono="1"] .book-tile[aria-selected="true"] .book-tile-num,
@@ -3729,6 +3924,19 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
           <a class="book-row" href="https://www.hoopladigital.com/ebook/harry-potter-and-the-deathly-hallows-j-k-rowling/13169549" target="_blank" rel="noopener" aria-describedby="bookExt"><span class="book-num">7</span><span class="book-title">Deathly Hallows</span><span class="material-symbols-rounded" aria-hidden="true">open_in_new</span></a>
         </div>
       </div>
+      <!-- ── In summary: counts across all seven books (BOOK_STATS, generated by tools/book-stats.py from the
+           read-along transcripts — numbers only). The card opens #stats-page, a full-page overlay. ── -->
+      <div class="card stats-card">
+        <div class="card-body">
+          <div class="eyebrow">In summary</div>
+          <h2 class="display">Learn more about the Seven</h2>
+          <p class="lead">Every word of the seven books, counted: who is named most, the longest chapter, the favourite spells and more.</p>
+          <div class="st-teaser" id="statsTeaser"></div>
+          <button class="card-cta" type="button" id="statsOpenBtn" onclick="openStats()">
+            <span class="material-symbols-rounded cta-lead" aria-hidden="true">insights</span><span class="cta-label">See the numbers</span><span class="material-symbols-rounded cta-arrow" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </div>
       <!-- ── J.K. Rowling Originals: every story from harrypotter.com/writing-by-jk-rowling, each linked to
            its own page (JKR_ORIGINALS, generated by tools/jkr-originals.py). Rows render A–Z in initOriginals. ── -->
       <div class="card jkr-card">
@@ -4015,6 +4223,21 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
 <p class="house-outro">Your choice is kept on this device only. Colorblind Mode, in the same menu, overrides every house with pure black and white.</p>
 
     </div>
+  </div>
+</div>
+
+<!-- ── Read › In summary (SW v32): "Learn more about the Seven". Mechanics and chrome are the house page's
+     (.house-overlay / .house-app-bar), like Download the App; the body is rendered from BOOK_STATS by renderStats()
+     on first open. ── -->
+<div id="stats-page" class="house-overlay" role="dialog" aria-modal="true" aria-labelledby="stats-page-title" aria-hidden="true">
+  <div class="house-app-bar">
+    <button class="icon-btn" id="stats-page-back" type="button" onclick="closeStats()" aria-label="Back">
+      <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
+    </button>
+    <span class="house-app-bar-title">In summary</span>
+  </div>
+  <div id="stats-body">
+    <div class="house-inner stats-inner" id="statsInner"></div>
   </div>
 </div>
 
@@ -4454,6 +4677,7 @@ function _onKeydown(e) {
   if (e.key !== 'Escape') return;
   if (typeof closeHousePage === 'function' && housePageIsOpen()) { closeHousePage(); return; }
   if (typeof installPageIsOpen === 'function' && installPageIsOpen()) { closeInstall(); return; }
+  if (typeof statsPageIsOpen === 'function' && statsPageIsOpen()) { closeStats(); return; }
   if (typeof notesModalIsOpen === 'function' && notesModalIsOpen()) { closeNotesModal(); return; }
   if (isSheetOpen()) { closeSheet(); return; }
   if (typeof wordsAreOpen === 'function' && wordsAreOpen() && !isHeaderMenuOpen()) {   // Listen › Words: the speed menu, then the stage
@@ -4509,6 +4733,7 @@ function init() {
   if (typeof initPlay === 'function') initPlay();
   if (typeof initInstall === 'function') initInstall();
   if (typeof initOriginals === 'function') initOriginals();
+  if (typeof initStats === 'function') initStats();
   if (typeof initRail === 'function') initRail();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -8267,6 +8492,270 @@ document.addEventListener('keydown', function (e) {
     else if (e.key === 'Enter') { e.preventDefault(); pzArKey('✓'); }
   }
 });
+/* @stats-data */
+/* Generated by tools/book-stats.py — counts from the read-along transcripts (no text). */
+var BOOK_STATS = {"books":[{"n":1,"w":77471,"ch":17,"min":503,"dlg":32,"wpm":154,"sent":11.6},{"n":2,"w":85294,"ch":18,"min":582,"dlg":35,"wpm":147,"sent":12.4},{"n":3,"w":107414,"ch":22,"min":723,"dlg":36,"wpm":149,"sent":11.6},{"n":4,"w":191086,"ch":37,"min":1255,"dlg":34,"wpm":152,"sent":13.3},{"n":5,"w":257160,"ch":38,"min":1742,"dlg":35,"wpm":148,"sent":14.5},{"n":6,"w":169542,"ch":30,"min":1231,"dlg":42,"wpm":138,"sent":14.4},{"n":7,"w":197951,"ch":37,"min":1442,"dlg":36,"wpm":137,"sent":13.4}],"chars":[["Harry Potter",18968],["Ron Weasley",6340],["Hermione Granger",5441],["Albus Dumbledore",3436],["Rubeus Hagrid",2041],["Severus Snape",1939],["Lord Voldemort",1914],["Sirius Black",1492],["Draco Malfoy",1297],["Fred Weasley",908],["Remus Lupin",866],["Neville Longbottom",816],["Ginny Weasley",776],["George Weasley",775],["Minerva McGonagall",764],["Arthur Weasley",751],["Molly Weasley",696],["Dolores Umbridge",644],["Mad-Eye Moody",601],["Vernon Dursley",532]],"houses":[["Gryffindor",603],["Slytherin",359],["Ravenclaw",140],["Hufflepuff",110]],"spells":[["Expecto Patronum",36],["Accio",34],["Stupefy",32],["Expelliarmus",27],["Muffliato",24],["Lumos",22],["Avada Kedavra",22],["Riddikulus",18],["Crucio",15],["Protego",13]],"lore":[["wand",1756],["Hogwarts",875],["Ministry",605],["Death Eater",526],["Muggle",518],["potion",460],["Quidditch",425],["broomstick",372],["dementor",360],["owl",356],["scar",299],["Horcrux",227]],"harry":[["Harry",17833],["Potter",691],["Harry Potter",381],["Mr Potter",59],["Harry James Potter",4]],"vold":[["Voldemort",1090],["Riddle",229],["You-Know-Who",225],["Lord Voldemort",150],["the Dark Lord",126],["He-Who-Must-Not-Be-Named",48],["Tom Riddle",46]],"verbs":[["say",15907],["look",5244],["get",4298],["go",4063],["see",3866],["know",3810],["think",3281],["come",2614],["tell",2348],["take",2138],["make",2075],["want",1774],["give",1573],["ask",1566],["hear",1565],["turn",1502],["feel",1500],["try",1482],["seem",1454],["leave",1419]],"adjs":[["good",1296],["little",969],["long",768],["old",756],["sure",727],["great",713],["large",672],["black",588],["small",495],["dark",486],["open",472],["full",432],["new",414],["able",397],["dead",371],["right",351],["sorry",339],["high",331],["hard",322],["bad",320]],"longCh":{"w":8941,"b":5,"c":13,"min":58},"shortCh":{"w":1629,"b":7,"c":0,"min":12},"longSent":{"w":176,"b":1,"c":11,"open":"“And she’s really belting along up there, a neat pass"},"longWord":"uncharacteristically","longWords":["uncharacteristically","unenthusiastically","uncomprehendingly","interdepartmental","indistinguishable","inconsequentially"],"longHyph":"I-don’t-think-you’re-being-very-sensitive","total":1085918,"chapters":199,"hours":124.6,"q":10881,"e":7568,"distinct":22737,"said":15907};
+/* @/stats-data */
+/* ── Read › In summary — "Learn more about the Seven" (SW v32) ─────────────
+   BOOK_STATS (above, generated by tools/book-stats.py) holds only counts and record-holders; titles come from
+   LISTEN_BOOKS so the page names books and chapters exactly as Listen does. The card's teaser renders at init;
+   the page renders on first open. Overlay contract = Download the App's: aria-hidden, focus to Back on open,
+   a class scroll lock on <html> (html.stats-page-open), focus returned on close, Escape via _onKeydown. */
+var _statsReturnFocus = null, _statsBuilt = false, _statsRaf = 0;
+
+function statsFmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function statsEsc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function statsBook(n) { var b = null; LISTEN_BOOKS.forEach(function (x) { if (x.n === n) b = x; }); return b; }
+function statsTrack(b, c) {
+  var book = statsBook(b), t = null;
+  if (book) book.tracks.forEach(function (x) { if (x.n === c) t = x; });
+  return t;
+}
+function statsWhere(b, c) {   // "Book 5 · Chapter 13, Detention with Dolores" — or the Epilogue
+  var t = statsTrack(b, c);
+  return 'Book ' + b + ' · ' + (c ? 'Chapter ' + c : 'Epilogue') + (t ? ', <em>' + statsEsc(t.t) + '</em>' : '');
+}
+function statsHours(min) { var h = Math.floor(min / 60), m = min % 60; return h ? h + ' h ' + (m ? m + ' min' : '') : m + ' min'; }
+function statsPageIsOpen() {
+  var el = document.getElementById('stats-page');
+  return !!(el && el.classList.contains('open'));
+}
+
+function initStats() {
+  var t = document.getElementById('statsTeaser');
+  if (!t || typeof BOOK_STATS !== 'object' || !BOOK_STATS) return;
+  var S = BOOK_STATS;
+  t.innerHTML = '<div><b>' + (Math.round(S.total / 10000) / 100) + 'M</b><span>words</span></div>' +
+    '<div><b>' + S.chapters + '</b><span>chapters</span></div>' +
+    '<div><b>' + Math.round(S.hours) + '</b><span>hours aloud</span></div>';
+}
+
+function _statsBars(rows, opts) {   // rows: [label, value, extraHtml?]; the first row sets the scale
+  opts = opts || {};
+  var max = opts.max || (rows.length ? rows[0][1] : 1), h = '<ol class="st-bars' + (opts.rank ? '' : ' st-bars--norank') + (opts.cls ? ' ' + opts.cls : '') + '">';
+  rows.forEach(function (r, i) {
+    h += '<li class="st-row' + (i === 0 && opts.lead ? ' st-row--lead' : '') + '" style="--w:' + (r[1] / max).toFixed(4) + ';--st-i:' + i + '">' +
+      (opts.rank ? '<span class="st-rank">' + (i + (opts.start || 1)) + '</span>' : '') +
+      '<span class="st-label">' + statsEsc(r[0]) + (r[2] ? r[2] : '') + '</span>' +
+      '<span class="st-val">' + statsFmt(r[1]) + '</span>' +
+      '<span class="st-track" aria-hidden="true"><span class="st-fill"></span></span></li>';
+  });
+  return h + '</ol>';
+}
+function _statsSec(num, title, cap, body, wide) {
+  return '<section class="st-sec' + (wide ? ' st-wide' : '') + '" aria-labelledby="st-h' + num + '">' +
+    '<div class="st-head"><span class="st-num">' + (num < 10 ? '0' : '') + num + '</span><h2 class="st-title" id="st-h' + num + '">' + title + '</h2></div>' +
+    (cap ? '<p class="st-cap">' + cap + '</p>' : '') + body + '</section>';
+}
+
+function renderStats() {
+  var S = BOOK_STATS, el = document.getElementById('statsInner');
+  if (!el || !S) return;
+  var books = S.books.slice(), byLen = books.slice().sort(function (a, b) { return b.w - a.w; });
+  var longest = byLen[0], shortest = byLen[byLen.length - 1];
+  var h = '<div class="guide-eyebrow">In summary</div>' +
+    '<h1 class="guide-display" id="stats-page-title">Learn more about the Seven</h1>' +
+    '<p class="st-intro">Learn more about the words inside your favorite book series.</p>';
+
+  // the headline plate
+  h += '<section class="st-hero" aria-label="All seven books">' +
+    '<svg class="st-hero-mark" aria-hidden="true" focusable="false"><use href="#hp-hallows"/></svg>' +
+    '<div class="st-hero-num" id="statsTotal" data-n="' + S.total + '">' + statsFmt(S.total) + '</div>' +
+    '<div class="st-hero-label">words across the seven books</div>' +
+    '<div class="st-hero-row">' +
+      '<div><b>7</b><span>books</span></div>' +
+      '<div><b>' + S.chapters + '</b><span>chapters</span></div>' +
+      '<div><b>' + Math.round(S.hours) + '</b><span>hours read aloud</span></div>' +
+      '<div><b>' + statsFmt(S.distinct) + '</b><span>different words</span></div>' +
+    '</div></section>';
+
+  h += '<div class="st-grid">';
+
+  // 01 · words, book by book
+  var ratio = (longest.w / shortest.w).toFixed(1);
+  h += _statsSec(1, 'Words, book by book',
+    '<strong>' + statsEsc(statsBook(longest.n).title) + '</strong> is the longest, at ' + ratio + ' times the length of <strong>' +
+    statsEsc(statsBook(shortest.n).title) + '</strong>. Each book’s line shows its chapters and its listening time.',
+    _statsBars(books.map(function (b) {
+      return ['Book ' + b.n + ' · ' + statsBook(b.n).title, b.w, '<small>' + b.ch + ' chapters · ' + statsHours(b.min) + '</small>'];
+    }), { max: longest.w }), true);
+
+  // 02 · who is named most
+  var harry = S.chars[0], rest = S.chars.slice(1);
+  var chips = S.harry.map(function (f) { return '<li class="st-chip">' + statsEsc(f[0]) + ' <b>' + statsFmt(f[1]) + '</b></li>'; }).join('');
+  h += _statsSec(2, 'Who is named most',
+    'Harry is named once every <strong>' +
+    Math.round(S.total / harry[1]) + ' words</strong>.',
+    '<div class="st-feature"><svg class="st-feature-mark" aria-hidden="true" focusable="false"><use href="#hp-glasses"/></svg>' +
+      '<div class="st-feature-main"><div class="st-feature-num">' + statsFmt(harry[1]) + '</div><div class="st-feature-sub">times for Harry Potter</div></div>' +
+      '<ul class="st-chips" aria-label="How Harry is named">' + chips + '</ul></div>' +
+    _statsBars(rest.map(function (c) { return [c[0], c[1]]; }), { rank: true, start: 2 }), true);
+
+  // 03 · the four houses
+  var hmax = S.houses[0][1];
+  h += _statsSec(3, 'The four houses',
+    '<strong>' + S.houses[0][0] + '</strong> is named ' + (S.houses[0][1] / S.houses[S.houses.length - 1][1]).toFixed(1) +
+    ' times as often as <strong>' + S.houses[S.houses.length - 1][0] + '</strong>.',
+    '<ol class="st-houses">' + S.houses.map(function (x, i) {
+      var k = x[0].toLowerCase();
+      return '<li class="st-house" data-house="' + k + '" style="--w:' + (x[1] / hmax).toFixed(4) + ';--st-i:' + i + '">' +
+        '<img src="assets/crest-' + k + '.webp" alt="" width="60" height="60" decoding="async">' +
+        '<span class="st-house-name">' + x[0] + '</span><span class="st-house-val">' + statsFmt(x[1]) + '</span>' +
+        '<span class="st-track" aria-hidden="true"><span class="st-fill"></span></span></li>';
+    }).join('') + '</ol>');
+
+  // 04 · Voldemort's names
+  var vtot = S.vold.reduce(function (a, f) { return a + f[1]; }, 0);
+  var vname = S.vold.filter(function (f) { return /Voldemort/.test(f[0]); }).reduce(function (a, f) { return a + f[1]; }, 0);
+  h += _statsSec(4, 'He Who Must Not Be Named',
+    'Named ' + statsFmt(vtot) + ' times in all, and only ' + Math.round(100 * vname / vtot) + '% of those say “Voldemort”.',
+    _statsBars(S.vold, {}));
+
+  // 05 · record holders
+  var lc = S.longCh, sc = S.shortCh, ls = S.longSent;
+  function listenBtn(b, c) {
+    return statsTrack(b, c) ? '<button class="card-cta" type="button" onclick="statsListen(' + b + ', ' + c + ')">' +
+      '<span class="material-symbols-rounded cta-lead" aria-hidden="true">headphones</span><span class="cta-label">Listen to it</span>' +
+      '<span class="material-symbols-rounded cta-arrow" aria-hidden="true">arrow_forward</span></button>' : '';
+  }
+  h += _statsSec(5, 'Record holders', '', '<div class="st-recs">' +
+    '<div class="st-rec"><div class="st-rec-k">Longest chapter</div><div class="st-rec-v">' + statsFmt(lc.w) + '<small>words</small></div>' +
+      '<div class="st-rec-t">' + statsWhere(lc.b, lc.c) + ' · about ' + lc.min + ' minutes aloud</div>' + listenBtn(lc.b, lc.c) + '</div>' +
+    '<div class="st-rec"><div class="st-rec-k">Shortest chapter</div><div class="st-rec-v">' + statsFmt(sc.w) + '<small>words</small></div>' +
+      '<div class="st-rec-t">' + statsWhere(sc.b, sc.c) + ' · about ' + sc.min + ' minutes aloud</div>' + listenBtn(sc.b, sc.c) + '</div>' +
+    '<div class="st-rec"><div class="st-rec-k">Longest sentence</div><div class="st-rec-v">' + statsFmt(ls.w) + '<small>words</small></div>' +
+      '<div class="st-rec-t">' + statsWhere(ls.b, ls.c) + '</div><div class="st-rec-q">' + statsEsc(ls.open) + ' …</div>' + listenBtn(ls.b, ls.c) + '</div>' +
+    '<div class="st-rec"><div class="st-rec-k">Longest word</div><div class="st-rec-v st-rec-v--word">' + statsEsc(S.longWord) + '</div>' +
+      '<div class="st-rec-t">' + S.longWord.length + ' letters</div>' +
+      '<div class="st-rec-also">Runners-up: ' + S.longWords.slice(1).map(statsEsc).join(', ') + '</div></div>' +
+    '<div class="st-rec"><div class="st-rec-k">Most-used verb</div><div class="st-rec-v">say<small>' + statsFmt(S.verbs[0][1]) + ' times</small></div>' +
+      '<div class="st-rec-t">Said, says, saying: once every ' + Math.round(S.total / S.verbs[0][1]) + ' words.</div></div>' +
+    '</div>', true);
+
+  // 06 · action words
+  // 06/07 · word clouds: size by count, a scattered but stable order
+  function cloud(list) {
+    var max = list[0][1], min = list[list.length - 1][1];
+    var order = list.map(function (a, i) { return [a, i]; });
+    order.sort(function (x, y) { return ((x[1] * 7) % 20) - ((y[1] * 7) % 20); });
+    return '<ol class="st-cloud">' + order.map(function (o) {
+      var a = o[0], k = max === min ? 1 : Math.sqrt((a[1] - min) / (max - min));
+      return '<li style="font-size:' + Math.round(16 + k * 22) + 'px">' + statsEsc(a[0]) + '<b>' + statsFmt(a[1]) + '</b></li>';
+    }).join('') + '</ol>';
+  }
+  h += _statsSec(6, 'Top 20 verbs',
+    'The bigger the word, the more often it is used, counting every form (<em>looked</em> and <em>looking</em> are <em>look</em>). <strong>' +
+      statsEsc(S.verbs[0][0]) + '</strong> leads with ' + statsFmt(S.verbs[0][1]) + '.',
+    cloud(S.verbs));
+
+  // 07 · describing words
+  h += _statsSec(7, 'Top 20 adjectives',
+    'The bigger the word, the more often it is used. <strong>' + statsEsc(S.adjs[0][0]) + '</strong> leads with ' + statsFmt(S.adjs[0][1]) + '.',
+    cloud(S.adjs));
+
+  // 08 · spells
+  h += _statsSec(8, 'Spells said aloud',
+    'Incantations, counted wherever their words appear. <strong>' + statsEsc(S.spells[0][0]) + '</strong> is said most.',
+    _statsBars(S.spells, { rank: true, cls: 'st-spells' }));
+
+  // 09 · wizarding words
+  h += _statsSec(9, 'Wizarding words',
+    'How often the wizarding world’s own words turn up.',
+    '<ul class="st-tiles">' + S.lore.map(function (w) { return '<li><b>' + statsFmt(w[1]) + '</b><span>' + statsEsc(w[0]) + '</span></li>'; }).join('') + '</ul>');
+
+  // 10 · voices
+  var dmax = Math.max.apply(null, books.map(function (b) { return b.dlg; }));
+  var top = books.filter(function (b) { return b.dlg === dmax; })[0];
+  var avgWpm = Math.round(S.total / (S.hours * 60));
+  h += _statsSec(10, 'Voices',
+    'The share of each book’s words spoken by its characters, inside quotation marks. <strong>' + statsEsc(statsBook(top.n).title) +
+    '</strong> is the chattiest, at ' + top.dlg + '%.',
+    '<div class="st-cols" role="img" aria-label="' + books.map(function (b) { return 'Book ' + b.n + ': ' + b.dlg + ' percent'; }).join(', ') + '">' +
+      books.map(function (b, i) {
+        return '<div class="st-col" style="--st-i:' + i + '" aria-hidden="true"><span class="st-col-val">' + b.dlg + '%</span>' +
+          '<span class="st-col-bar' + (b.dlg === dmax ? ' is-top' : '') + '" style="--h:' + Math.round(100 * b.dlg / dmax * 0.78) + '"></span>' +
+          '<span class="st-col-k">' + b.n + '</span></div>';
+      }).join('') + '</div>' +
+    '<ul class="st-facts">' +
+      '<li><b>' + statsFmt(S.q) + '</b><span>questions asked</span></li>' +
+      '<li><b>' + statsFmt(S.e) + '</b><span>exclamation marks</span></li>' +
+      '<li><b>' + avgWpm + '</b><span>words a minute, read aloud</span></li>' +
+      '<li><b>' + (Math.round(S.total / books.reduce(function (a, b) { return a + b.w / b.sent; }, 0) * 10) / 10) + '</b><span>words in an average sentence</span></li>' +
+    '</ul>', true);
+
+  h += '</div>';
+  h += '<p class="st-foot">Counted from the transcripts of this app’s audiobook recordings, so these are the words as they are read aloud. ' +
+    'Characters count every name they go by (Harry counts “Harry”, “Potter” and “Harry Potter”), and a full name counts once. ' +
+    'The verbs leave out <em>be</em>, <em>have</em>, <em>do</em> and helpers such as <em>can</em> and <em>would</em>; the adjectives leave out ' +
+    'counting words such as <em>other</em>, <em>first</em>, <em>last</em> and <em>many</em>. Two chapters of Book 1 (4 and 16) are uncorrected ' +
+    'transcripts, so a few of their words may be misheard.</p>';
+  el.innerHTML = h;
+  _statsBuilt = true;
+}
+
+function _statsCountUp() {
+  var n = document.getElementById('statsTotal');
+  if (!n) return;
+  var to = parseInt(n.getAttribute('data-n'), 10) || 0;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cancelAnimationFrame(_statsRaf);
+  if (reduce) { n.textContent = statsFmt(to); return; }
+  var t0 = 0, dur = 1400;
+  function step(t) {
+    if (!t0) t0 = t;
+    var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    n.textContent = statsFmt(Math.round(to * e));
+    if (k < 1) _statsRaf = requestAnimationFrame(step);
+  }
+  _statsRaf = requestAnimationFrame(step);
+}
+
+function openStats() {
+  var el = document.getElementById('stats-page');
+  if (!el) return;
+  _statsReturnFocus = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  closeHeaderMenu();
+  if (!_statsBuilt) renderStats();
+  var body = document.getElementById('stats-body');
+  if (body) body.scrollTop = 0;
+  el.classList.remove('st-go');
+  el.classList.add('open');
+  el.setAttribute('aria-hidden', 'false');
+  document.documentElement.classList.add('stats-page-open');
+  requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('st-go'); }); });
+  _statsCountUp();
+  var back = document.getElementById('stats-page-back');
+  if (!_installFocus(back)) {
+    setTimeout(function () { if (statsPageIsOpen()) _installFocus(back); }, 360);
+  }
+}
+function closeStats(keepFocus) {
+  var el = document.getElementById('stats-page');
+  if (!el) return;
+  cancelAnimationFrame(_statsRaf);
+  el.classList.remove('open');
+  el.setAttribute('aria-hidden', 'true');
+  document.documentElement.classList.remove('stats-page-open');
+  var target = _statsReturnFocus;
+  _statsReturnFocus = null;
+  if (keepFocus) return;
+  var restored = false;
+  if (target && document.contains(target) && !el.contains(target)) restored = _installFocus(target);
+  if (!restored) restored = _installFocus(document.getElementById('statsOpenBtn'));
+  if (!restored && document.activeElement && el.contains(document.activeElement)) {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
+}
+// "Listen to it": close the page, open Listen on that book and load the chapter (paused, ready to play)
+function statsListen(b, c) {
+  var t = statsTrack(b, c);
+  if (!t) return;
+  closeStats(true);
+  goToTab('listen');
+  selectBook(b);
+  loadTrack(t.id, false);
+}
+
 /* ── Download the App (ref publish/index.html L14759–14807) ──────────────
    iOS has no install API — a page cannot press Safari's Share button — so iOS
    gets the screenshot walkthrough. Chromium fires beforeinstallprompt; the
