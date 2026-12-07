@@ -10,7 +10,7 @@
 // precached: they load lazily when that page is opened, then runtime-cache.
 // The read-along transcripts (assets/words/, Listen › Words) exist only in the LOCAL build (tools/local-build.py);
 // there they are fetched when a chapter's words are first opened, then runtime-cached.
-const CACHE = 'hp-v30';
+const CACHE = 'hp-v31';
 const PRECACHE = [
   "./",
   "index.html",
