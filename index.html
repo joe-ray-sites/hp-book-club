@@ -1697,9 +1697,9 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
 .lw-scroll {
   position: relative; flex: 1; min-height: 0;
   overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
-  padding: 26px 24px 0;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 64px), transparent 100%);
-          mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 64px), transparent 100%);
+  padding: 26px 24px 0; --lw-fade-b: 64px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - var(--lw-fade-b)), transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - var(--lw-fade-b)), transparent 100%);
   scrollbar-width: none;
 }
 .lw-scroll::-webkit-scrollbar { display: none; }
@@ -1740,6 +1740,34 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
     top: calc(56px + env(safe-area-inset-top, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0;
     margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   }
+}
+/* phone on its side (SW v37): the words take the whole screen. The top bar and the nav step away and the
+   controls fold into one slim row: chapter (tap = back to the player) · transport · seek bar · words + speed. */
+@media (orientation: landscape) and (max-height: 499px) {
+  html.hp-words-open .top-app-bar, html.hp-words-open .bottom-nav { display: none; }
+  html.hp-words-open .listen-player { top: 0; bottom: 0; }
+  html.hp-words-open .lnp-main {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px;
+    padding: 4px calc(128px + env(safe-area-inset-right, 0px)) 4px calc(8px + env(safe-area-inset-left, 0px));
+  }
+  html.hp-words-open .lnp-collapse { flex: 1 1 150px; max-width: 240px; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 0; gap: 8px; }
+  html.hp-words-open .lnp-collapse-ic { width: 36px; height: 36px; }
+  html.hp-words-open .lnp-collapse-ch { font-size: 10px; }
+  html.hp-words-open .lnp-collapse-t { font-size: 15px; }
+  html.hp-words-open #lnpControls { flex: 3 1 0; min-width: 320px; display: flex; align-items: center; gap: 6px; }
+  html.hp-words-open .audio-controls { flex: none; }
+  html.hp-words-open .audio-progress-wrap { flex: 1; min-width: 150px; margin: 0; }
+  html.hp-words-open .progress-bar-track { margin: 6px 46px; }
+  html.hp-words-open .lnp-note { flex: 1 0 100%; margin: 0 0 2px; font-size: 13px; }
+  html.hp-words-open .lnp-note:empty { display: none; }
+  html.hp-words-open .lnp-tools { top: 8px; right: calc(10px + env(safe-area-inset-right, 0px)); }
+  .lw-scroll { --lw-fade-b: 36px; padding: 16px calc(28px + env(safe-area-inset-right, 0px)) 0 calc(28px + env(safe-area-inset-left, 0px)); }
+  .lw-page { max-width: 40em; }
+  .lw-follow { bottom: 14px; }
+}
+@media (orientation: landscape) and (max-height: 499px) and (max-width: 739px) {
+  html.hp-words-open .ap-skip { display: none; }   /* room for the seek bar; the ±30 s jumps stay */
+  html.hp-words-open .lnp-collapse { flex: 0 1 140px; }
 }
 @media (max-width: 359px) { html.hp-words-open .ap-skip { display: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -5724,7 +5752,8 @@ function wordsAnchor() { return (_w.spans && _w.spans.length) ? _w.spans[Math.ma
 var WORDS_FADE_T = 26, WORDS_FADE_B = 64;        // the .lw-scroll mask's top / bottom fades
 function wordsScroll(jump) {
   var sc = document.getElementById('lwScroll'); if (!sc || !_w.paras) return;
-  var H = sc.clientHeight, view = H - WORDS_FADE_T - WORDS_FADE_B, p = _w.cur, target, key;
+  var fb = parseFloat(getComputedStyle(sc).getPropertyValue('--lw-fade-b')) || WORDS_FADE_B;   // 36 on a phone on its side
+  var H = sc.clientHeight, view = H - WORDS_FADE_T - fb, p = _w.cur, target, key;
   if (p < 0 || !_w.paras[p]) { target = 0; key = 'top'; }
   else {
     var para = _w.paras[p], top = para.offsetTop, h = para.offsetHeight;   // .lw-scroll is the offsetParent
@@ -5811,7 +5840,7 @@ function initWords() {
   var sc = document.getElementById('lwScroll'), page = document.getElementById('lwPage');
   if (!sc || !page) return;
   page.addEventListener('click', wordsTap);
-  sc.addEventListener('scroll', function () { if (Date.now() - _w.lastAuto > 200) wordsUnfollow(); }, { passive: true });
+  sc.addEventListener('scroll', function () { if (Date.now() - _w.lastAuto > 200 && Date.now() - (_w.lastResize || 0) > 700) wordsUnfollow(); }, { passive: true });
   sc.addEventListener('wheel', wordsUnfollow, { passive: true });
   sc.addEventListener('touchmove', wordsUnfollow, { passive: true });
   document.addEventListener('hp:tab', function (e) {
@@ -5822,6 +5851,7 @@ function initWords() {
   var rt = 0;
   window.addEventListener('resize', function () {
     if (!_w.open) return;
+    _w.lastResize = Date.now();
     clearTimeout(rt);
     rt = setTimeout(function () { _w.lineKey = ''; if (_w.follow) wordsScroll(true); else wordsFollowPill(); }, 150);
   });
