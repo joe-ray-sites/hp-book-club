@@ -215,6 +215,17 @@
    Rules honoured: no CSS filter on body/html; colours only via tokens; no
    rgba()/hex in this file; touch-action only on the .chip-row scroll container. */
 
+/* ── The phone's own edges ── Bars use --sat (top) and --nav-sab (bottom nav), never env() directly.
+   Opened from the Home Screen, an iPhone blurs a strip reaching about 30px below its status bar, so the header's content sits
+   lower there; and the home bar needs far less than the 34px iOS reserves, so the nav sits closer to the bottom edge.
+   Everywhere else (Safari, Android, computers) both are exactly the plain insets. ── */
+:root { --sat-extra: 0px; --sat: calc(env(safe-area-inset-top, 0px) + var(--sat-extra)); --nav-sab: env(safe-area-inset-bottom, 0px); }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root { --sat-extra: min(env(safe-area-inset-top, 0px), 28px); --nav-sab: max(0px, calc(env(safe-area-inset-bottom, 0px) - 24px)); }
+  }
+}
+
 /* ── Reset & Base (ref L81–94) ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: 16px; -webkit-text-size-adjust: 100%; }
@@ -245,9 +256,9 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
 
 /* ── Layout (ref L188–190, L2940–2947) ── */
 .content {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(96px + var(--nav-sab));
   background: var(--md-sys-color-background);                        /* the page (see body) */
-  min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));    /* + the top bar = one screen */
+  min-height: calc(100dvh - 56px - var(--sat));    /* + the top bar = one screen */
   transition: background 0.3s;
 }
 .section { display: none; }
@@ -453,8 +464,8 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
   background: var(--hp-chrome);
   color: var(--hp-on-chrome);
   box-shadow: var(--md-sys-elevation-2);
-  height: calc(56px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 8px 0 16px;
+  height: calc(56px + var(--sat));
+  padding: var(--sat) 8px 0 16px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -512,7 +523,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
 @keyframes hpMenuDrop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .header-menu {
   position: fixed;
-  top: calc(56px + env(safe-area-inset-top, 0px) + 6px);
+  top: calc(56px + var(--sat) + 6px);
   right: 8px;
   width: min(260px, calc(100vw - 16px));
   z-index: 1200;
@@ -548,8 +559,8 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
   background: var(--hp-chrome);
   box-shadow: 0 -1px 0 rgba(0,0,0,0.14);
   display: flex;
-  height: calc(80px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(80px + var(--nav-sab));
+  padding-bottom: var(--nav-sab);
   transition: background 0.3s;
 }
 .nav-tab {
@@ -672,7 +683,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
        .open after 220ms). Both skipped under reduced motion. Drag-dismiss
        (enableSheetDrag) already animates the sheet off-screen, so app.js
        closes instantly in that case — see closeSheet().
-     - height: min(92dvh, 100%) kept verbatim: 92dvh normally; when _fitSheets
+     - height: min(92dvh, 100% less --sat): 92dvh normally; when _fitSheets
        pins the overlay to the visual viewport (keyboard up), 100% of that
        smaller box wins.
      - Title font → var(--font-sans); opt-in reading text → var(--font-serif)
@@ -697,14 +708,14 @@ input, select, textarea { font-family: inherit; font-size: 16px; color: inherit;
   width: 100%; max-width: 640px;
   /* 92dvh normally; when the keyboard pins the overlay to the visual viewport,
      100% of that smaller box wins, so the sheet never overflows the screen. */
-  height: min(92dvh, 100%); display: flex;
+  height: min(92dvh, calc(100% - var(--sat))); display: flex;
   flex-direction: column;
   box-shadow: 0 -4px 32px rgba(0,0,0,0.35);
   outline: none;
 }
 .hp-sheet-overlay.open .hp-sheet { animation: hpSheetUp 0.28s cubic-bezier(0.22,1,0.36,1); }
 /* Auto-height variant (ref verse-note sheet L15921 inline style): content decides */
-.hp-sheet--auto { height: auto; max-height: min(92dvh, 100%); }
+.hp-sheet--auto { height: auto; max-height: min(92dvh, calc(100% - var(--sat))); }
 
 /* Drag handle + header grab zone (ref L2864–2874, L2805–2809) */
 .hp-sheet-drag {
@@ -962,9 +973,9 @@ html.house-page-open body { overflow: hidden; }
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  min-height: calc(56px + env(safe-area-inset-top, 0px));
+  min-height: calc(56px + var(--sat));
   padding: 4px 12px 4px 4px;
-  padding-top: calc(4px + env(safe-area-inset-top, 0px));
+  padding-top: calc(4px + var(--sat));
   background: var(--hp-chrome);
   color: var(--hp-on-chrome);
   box-shadow: var(--md-sys-elevation-2);
@@ -1455,7 +1466,7 @@ html.house-page-open body { overflow: hidden; }
 /* Player: sticks under the header while the chapter list scrolls beneath it */
 .listen-player {
   position: sticky;
-  top: calc(56px + env(safe-area-inset-top, 0px) + 8px);
+  top: calc(56px + var(--sat) + 8px);
   z-index: 20;
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
@@ -1737,7 +1748,7 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
 @media not all and (min-width: 744px) and (min-height: 500px) {
   html.hp-words-open .listen-player {
     position: fixed; z-index: 90;
-    top: calc(56px + env(safe-area-inset-top, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0;
+    top: calc(56px + var(--sat)); bottom: calc(80px + var(--nav-sab)); left: 0; right: 0;
     margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   }
 }
@@ -1892,7 +1903,7 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
 .age-option-blurb { font-family: var(--font-sans); font-size: 14px; line-height: 1.4; color: var(--md-sys-color-on-surface-variant); margin-top: 2px; }
 
 .age-bar {
-  position: sticky; top: calc(56px + env(safe-area-inset-top, 0px) + 8px); z-index: 20;
+  position: sticky; top: calc(56px + var(--sat) + 8px); z-index: 20;
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   padding: 8px 10px 8px 14px; margin: 0 0 12px; border-radius: 30px;
   background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
@@ -2039,7 +2050,7 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
   background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
   border-radius: 28px 28px 0 0;
   width: 100%; max-width: 640px;
-  height: min(92dvh, 100%); display: flex; flex-direction: column;
+  height: min(92dvh, calc(100% - var(--sat))); display: flex; flex-direction: column;
   box-shadow: 0 -4px 32px rgba(0,0,0,0.35);
 }
 .notes-modal-overlay.open .notes-modal-container { animation: hpSheetUp 0.28s cubic-bezier(0.22,1,0.36,1); }
@@ -2154,7 +2165,7 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
 
 /* Sticky rail of challenges */
 .quest-rail {
-  position: sticky; top: calc(56px + env(safe-area-inset-top, 0px) + 8px); z-index: 20;
+  position: sticky; top: calc(56px + var(--sat) + 8px); z-index: 20;
   display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none;
   padding: 8px 10px; margin: 0 0 12px; border-radius: 30px;
   background: var(--md-sys-color-surface); border: 1.5px solid var(--md-sys-color-primary);
@@ -2231,7 +2242,7 @@ html.hp-words-open .lnp-words { display: flex; flex-direction: column; flex: 1; 
 
 /* ── Club › Spells (SW v13): sticky category switcher, spell cards, cast animation, drill ── */
 .spell-cats {
-  position: sticky; top: calc(56px + env(safe-area-inset-top, 0px) + 8px); z-index: 20;
+  position: sticky; top: calc(56px + var(--sat) + 8px); z-index: 20;
   display: flex; gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 30px;
   background: var(--md-sys-color-surface); border: 1.5px solid var(--md-sys-color-primary);
   box-shadow: 0 10px 26px -10px rgba(0,0,0,0.32);
@@ -2967,7 +2978,7 @@ html.install-page-open body { overflow: hidden; }
     container: page / inline-size;
     background: none; min-height: 0;
     margin-left: var(--rail-push);
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: var(--sat);
     padding-bottom: 0;
     transition: margin-left 0.26s cubic-bezier(0.2, 0, 0, 1);
   }
@@ -2977,7 +2988,7 @@ html.install-page-open body { overflow: hidden; }
     top: 0; bottom: 0; left: 0; right: auto;
     width: var(--rail-w); height: auto;
     flex-direction: column; align-items: stretch; gap: 4px;
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+    padding: calc(var(--sat) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
     box-shadow: 1px 0 0 rgba(0,0,0,0.14);
     overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
     transition: width 0.26s cubic-bezier(0.2, 0, 0, 1), background 0.3s, box-shadow 0.26s;
@@ -3053,7 +3064,7 @@ html.install-page-open body { overflow: hidden; }
   @keyframes hpRailLabel { from { opacity: 0; } 40% { opacity: 0; } to { opacity: 1; } }
 
   /* ── Sticky bars stick to the top edge (there is no top bar above them) ── */
-  .listen-player, .age-bar, .quest-rail, .spell-cats { top: calc(env(safe-area-inset-top, 0px) + 16px); }
+  .listen-player, .age-bar, .quest-rail, .spell-cats { top: calc(var(--sat) + 16px); }
 
   /* ── Pages: wider measure, roomier gutters ── */
   .section-inner { max-width: 1180px; padding: 0 32px 72px; }
@@ -3147,12 +3158,12 @@ html.install-page-open body { overflow: hidden; }
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto 1fr;
-    min-height: calc(100dvh - env(safe-area-inset-top, 0px));
+    min-height: calc(100dvh - var(--sat));
   }
   .home-hero {
     grid-column: 1; grid-row: 1 / -1; align-self: start;
-    position: sticky; top: env(safe-area-inset-top, 0px);
-    height: calc(100dvh - env(safe-area-inset-top, 0px)); min-height: 0;
+    position: sticky; top: var(--sat);
+    height: calc(100dvh - var(--sat)); min-height: 0;
   }
   .home-hero-content { padding: 0 48px 56px; }
   .hero-h1 { font-size: clamp(44px, 5.2cqi, 76px); }
@@ -3169,7 +3180,7 @@ html.install-page-open body { overflow: hidden; }
   #section-club .section-inner { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 36px; align-items: start; }
   #section-club .club-head { grid-column: 1 / -1; }
   #clubTopics {
-    grid-column: 1; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px);
+    grid-column: 1; position: sticky; top: calc(var(--sat) + 16px);
     display: flex; flex-direction: column; flex-wrap: nowrap; gap: 8px; padding: 0; margin: 0;
   }
   #clubTopics .club-tile { width: 100%; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; }
@@ -3204,7 +3215,7 @@ html.install-page-open body { overflow: hidden; }
   html.hp-words-open #section-listen .section-inner { padding-top: 16px; padding-bottom: 16px; }
   html.hp-words-open #section-listen .listen-player {
     grid-column: 1 / -1; grid-row: 1;
-    height: calc(100dvh - 32px); padding: 0; overflow: hidden;
+    height: calc(100dvh - 32px - var(--sat)); padding: 0; overflow: hidden;
     border-color: var(--hp-chrome-accent);
   }
   html.hp-words-open #section-listen .listen-player::before,
@@ -3226,7 +3237,7 @@ html.install-page-open body { overflow: hidden; }
   .quest-cover-body { padding: 32px 32px 30px; align-self: center; }
   .quest-cover-body p { font-size: 16px; }
   .quest-card:has(> .quest-media) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; overflow: clip; }
-  .quest-card:has(> .quest-media) > .quest-media { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 88px); }
+  .quest-card:has(> .quest-media) > .quest-media { position: sticky; top: calc(var(--sat) + 88px); }
   .quest-card:has(> .quest-media) > .quest-body { padding: 24px 28px 28px; }
 
   /* Play › The Puzzle Room — puzzle beside its clues: two columns, broken where the clue side starts */
@@ -3239,7 +3250,7 @@ html.install-page-open body { overflow: hidden; }
 
   /* Read — 40/60: the seven books stay in view, the Originals list scrolls beside them */
   #section-book .section-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
-  #section-book .book-card { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+  #section-book .book-card { position: sticky; top: calc(var(--sat) + 16px); }
   #section-book .book-card { grid-row: 1 / span 2; }
   #section-book .stats-card { grid-column: 2; margin-top: 0; }
   #section-book .jkr-card { grid-column: 2; margin-top: 16px; }
