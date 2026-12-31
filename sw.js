@@ -8,9 +8,11 @@
 // copies: root sw.js and publish/sw.js must stay byte-identical).
 // The Download-the-App screenshots (assets/install/) are deliberately NOT
 // precached: they load lazily when that page is opened, then runtime-cache.
+// The 3D opening's scripts (assets/scene/) are precached; the five Patronus animals (assets/patronus/, one is used per
+// visit) are fetched when their turn comes, then runtime-cached.
 // The read-along transcripts (assets/words/, Listen › Words) exist only in the LOCAL build (tools/local-build.py);
 // there they are fetched when a chapter's words are first opened, then runtime-cached.
-const CACHE = 'hp-v38';
+const CACHE = 'hp-v39';
 const PRECACHE = [
   "./",
   "index.html",
@@ -35,7 +37,11 @@ const PRECACHE = [
   "assets/crest-gryffindor.webp",
   "assets/crest-hufflepuff.webp",
   "assets/crest-ravenclaw.webp",
-  "assets/crest-slytherin.webp"
+  "assets/crest-slytherin.webp",
+  "assets/scene/hallows.js",
+  "assets/scene/scene.js",
+  "assets/scene/patronus.js",
+  "assets/scene/three.module.min.js"
 ];
 
 self.addEventListener('install', (e) => {

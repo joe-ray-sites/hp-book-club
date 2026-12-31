@@ -17,7 +17,7 @@
        calendar day ('hp-splash-date') and lands on the HP page. Cache clears don't reset either. */
     var onboarded = localStorage.getItem('hp-onboarded') === '1';
     var d = new Date(), today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-    if (!onboarded || localStorage.getItem('hp-splash-date') !== today) document.documentElement.classList.add('hp-splash');
+    if (!onboarded || localStorage.getItem('hp-splash-date') !== today || /[?&]splash\b/.test(location.search)) document.documentElement.classList.add('hp-splash');
     if (!onboarded) document.documentElement.classList.add('hp-onboarding');
     /* Passcode lock (see #hp-lock): until the right code has been entered on this device. */
     window.HP_LOCK = 'b39bf91a';
@@ -925,6 +925,20 @@ html.hp-locked .lock {
 .splash.run .splash-title, .splash.still .splash-title { animation: spFadeUp 1s ease 0.5s both; }
 @keyframes spFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .splash.burst .splash-title { opacity: 0; transition: opacity 0.3s; }
+/* The 3D opening (assets/scene/hallows.js) has taken over: this element only catches taps (a tap hurries it along). */
+.splash.is-3d { background: none; cursor: pointer; }
+.splash.is-3d > * { display: none; }
+/* One canvas for all of it. Full page while something happens (above the nav, below every overlay; above the splash and the lock
+   during the opening), tucked into the hero's corner when the mark is at rest. */
+.hallows-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1040; pointer-events: none; display: block; transition: opacity 0.25s ease; }
+html.hp-splash .hallows-canvas { z-index: 5001; }
+.hallows-canvas[data-mode="home"] { position: absolute; inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 0; transition: none; }
+.hallows-canvas.is-leaving { opacity: 0; }
+.hallows-title {
+  position: fixed; left: 0; right: 0; top: calc(42% + min(34vw, 19vh, 180px)); z-index: 5002;
+  text-align: center; padding-left: 0.28em; pointer-events: none; opacity: 0;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--hp-metal);
+}
 @media (prefers-reduced-motion: reduce) {
   .splash-mark, .sp-piece, .sp-arc, .splash-title, .splash-bloom { animation: none !important; }
   .splash.still .splash-mark { opacity: 1; transform: none; }
@@ -1295,14 +1309,18 @@ html.house-page-open body { overflow: hidden; }
   display: flex; flex-direction: column; justify-content: flex-end;
   padding: 0 24px 28px;
 }
-.hero-mark {
+/* The mark in the hero's corner: a button that casts a Patronus once the 3D mark is live (html.hp-hallows); the flat one
+   stands in until then, and stays where there is no WebGL or motion is reduced. */
+.hero-hallows {
   position: absolute; top: 20px; right: 16px;
   width: min(46vw, 220px); height: min(46vw, 220px);
-  color: var(--hp-on-chrome);
-  fill: currentColor;
-  opacity: 0.14;
-  pointer-events: none;
+  padding: 0; border: 0; border-radius: 24px; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
+.hero-hallows:disabled { cursor: default; pointer-events: none; }
+.hero-hallows:focus-visible { outline: 2px solid var(--hp-chrome-accent); outline-offset: -4px; }
+.hero-mark { display: block; width: 100%; height: 100%; color: var(--hp-chrome-accent); fill: currentColor; opacity: 0.85; pointer-events: none; }
+html.hp-hallows .hero-mark { display: none; }
 .hero-eyebrow {
   font-family: var(--font-mono);
   font-size: 11px; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase;
@@ -3168,7 +3186,7 @@ html.install-page-open body { overflow: hidden; }
   .home-hero-content { padding: 0 48px 56px; }
   .hero-h1 { font-size: clamp(44px, 5.2cqi, 76px); }
   .hero-lead { font-size: 19px; max-width: 32ch; }
-  .hero-mark { top: 40px; right: 36px; width: 240px; height: 240px; }
+  .hero-hallows { top: 40px; right: 36px; width: 240px; height: 240px; }
   .home-walk { grid-column: 2; grid-row: 2; width: 100%; max-width: 640px; justify-self: center; padding: 48px 24px 0; }
   .walk-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   /* each step becomes one row: icon · number / title / line · Open */
@@ -3449,6 +3467,8 @@ html[data-mono="1"] .house-app-bar .icon-btn:active { background: #FFF; color: #
 html[data-mono="1"] .splash { background: #000; }
 html[data-mono="1"] .sp-piece { filter: none; }
 html[data-mono="1"] .splash-bloom { background: #FFF; }
+html[data-mono="1"] .hallows-canvas { filter: grayscale(1); }
+html[data-mono="1"] .hallows-title, html[data-mono="1"] .hero-mark { color: #FFF; }
 /* Passcode lock in Colorblind Mode */
 html[data-mono="1"] .lock { background: #000; }
 html[data-mono="1"] .lock-key { background: none; border: 1.5px solid #FFF; }
@@ -3707,7 +3727,7 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
   <symbol id="hp-words-on" viewBox="0 0 24 24"><path d="M8.26 18.89A8.6 8.6 0 1 0 4.71 15.34L3.4 20.6Z" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" mask="url(#hp-words-cut)"/></symbol>
 </svg>
 
-<!-- ── Splash / loading screen (html.splash only — first run and once per day) ── -->
+<!-- ── Splash / loading screen (html.hp-splash only — first run and once per day) ── -->
 <div id="splash" class="splash" role="presentation" aria-hidden="true">
   <div class="splash-stage">
     <div class="splash-bloom"></div>
@@ -3723,24 +3743,43 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
 (function () {
   var root = document.documentElement, splash = document.getElementById('splash');
   if (!splash) return;
-  if (!root.classList.contains('hp-splash')) { if (splash.parentNode) splash.parentNode.removeChild(splash); return; }
-  try { var d = new Date(); localStorage.setItem('hp-splash-date', d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()); } catch (e) {}
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var onboarding = root.classList.contains('hp-onboarding');
-  document.body.style.overflow = 'hidden';
-  // First run lands on Choose Your House (opened underneath before the splash fades); later loads land on HP.
-  function land() { if (onboarding && typeof openHousePage === 'function') openHousePage(); }
-  function done() {
-    splash.classList.add('hide');
+  var want = root.classList.contains('hp-splash'), reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var onboarding = root.classList.contains('hp-onboarding'), landed = false, flat = false;
+  function drop() { if (splash.parentNode) splash.parentNode.removeChild(splash); }
+  // First run lands on Choose Your House (opened underneath before the splash clears); later loads land on HP.
+  function land() { if (!landed && onboarding && typeof openHousePage === 'function') openHousePage(); landed = true; }
+  function done(now) {
     document.body.style.overflow = '';
     root.classList.remove('hp-splash');
-    setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 800);
+    if (now === true) { drop(); return; }
+    splash.classList.add('hide');
+    setTimeout(drop, 800);
   }
-  if (reduce) { splash.classList.add('still'); setTimeout(function () { land(); done(); }, 1100); return; }
-  splash.classList.add('run');                                    // pieces spin and settle (2.3s)
-  setTimeout(function () { splash.classList.add('burst'); }, 2300); // flare + bloom fills the page
-  setTimeout(land, 2850);
-  setTimeout(done, 3000);
+  // The flat opening: for a browser with no WebGL, a scene that will not load, or one that takes over four seconds.
+  function classic() {
+    if (flat || !want) return;
+    flat = true;
+    splash.classList.add('run');                                    // pieces spin and settle (2.3s)
+    setTimeout(function () { splash.classList.add('burst'); }, 2300); // flare + bloom fills the page
+    setTimeout(land, 2850);
+    setTimeout(done, 3000);
+  }
+  if (want) {
+    try { var d = new Date(); localStorage.setItem('hp-splash-date', d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()); } catch (e) {}
+    document.body.style.overflow = 'hidden';
+  } else drop();
+  if (reduce) { if (want) { splash.classList.add('still'); setTimeout(function () { land(); done(); }, 1100); } return; }
+  // The 3D opening, and the mark that lives on Home: assets/scene/hallows.js (source and generator: tools/patronus/).
+  var late = want ? setTimeout(classic, 4000) : 0;
+  var page = new Promise(function (go) { if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', function () { setTimeout(go, 0); }); });
+  Promise.all([import('./assets/scene/hallows.js'), page]).then(function (r) {
+    clearTimeout(late);
+    window.Hallows = r[0].startHallows({ splash: want && !flat, onStart: function () { if (want && !flat) splash.classList.add('is-3d'); }, onOpen: land, onDone: function () { if (want && !flat) done(true); } });
+  }).catch(function (e) {
+    console.warn('[hallows] flat mark instead:', e);
+    clearTimeout(late); classic();
+    var c = document.querySelector('.hallows-canvas'), t = document.querySelector('.hallows-title'); if (c) c.remove(); if (t) t.remove();
+  });
 })();
 </script>
 
@@ -3787,7 +3826,7 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
   }
   function siblings(on) {                         // everything behind the lock: unreachable while it is up
     var kids = document.body.children;
-    for (var i = 0; i < kids.length; i++) if (kids[i] !== lock && kids[i].tagName !== 'SCRIPT') { if (on) kids[i].setAttribute('inert', ''); else kids[i].removeAttribute('inert'); }
+    for (var i = 0; i < kids.length; i++) if (kids[i] !== lock && kids[i].id !== 'splash' && kids[i].tagName !== 'SCRIPT') { if (on) kids[i].setAttribute('inert', ''); else kids[i].removeAttribute('inert'); }
   }
   function unlock() {
     try { localStorage.setItem('hp-unlock', window.HP_LOCK); } catch (e) {}
@@ -3884,7 +3923,7 @@ html[data-mono="1"] .jkr-row:hover { background: transparent; box-shadow: inset 
         <img class="hero-slide" src="assets/hero-slytherin-room.webp" alt="The Slytherin common room under the lake, green light and stone arches" width="1200" height="1500" loading="lazy" decoding="async">
       </div>
       <div class="home-hero-content">
-        <svg class="hero-mark" aria-hidden="true" focusable="false"><use href="#hp-hallows"/></svg>
+        <button class="hero-hallows" id="heroHallows" type="button" aria-label="Cast a Patronus" disabled><svg class="hero-mark" aria-hidden="true" focusable="false"><use href="#hp-hallows"/></svg></button>
         <div class="hero-eyebrow">A Reader's Companion</div>
         <h1 class="hero-h1">Harry Potter Book Club</h1>
         <p class="hero-lead">It does not do to dwell on dreams and forget to live.</p>
